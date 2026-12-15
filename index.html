@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="36">
+<meta name="dfr-build" content="38">
 
 <script>
 (function () {
@@ -2505,12 +2505,15 @@ Error generating stack: `+a.message+`
     };
     (0, qt.useEffect)(() => {
       let f = (w) => setCl(w.detail || []);
+      let fL = (w) => { setShL(w.detail || null); setShV((n) => n + 1); };
       window.addEventListener("dfr-cloud", f);
+      window.addEventListener("dfr-lists", fL);
       window.addEventListener("online", DfrSync);
       window.addEventListener("visibilitychange", DfrSync);
       DfrSync();
       return () => {
         window.removeEventListener("dfr-cloud", f);
+        window.removeEventListener("dfr-lists", fL);
         window.removeEventListener("online", DfrSync);
         window.removeEventListener("visibilitychange", DfrSync);
       };
@@ -3167,6 +3170,20 @@ react/cjs/react-jsx-runtime.production.js:
         return { status: 'offline', lists: null };
       });
   }
+  function loadListsMeta() {
+    return dfrFetch(LBASE + QK, { method: 'GET', cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        var j = res.j || {};
+        var raw = j && j.fields && j.fields.json && j.fields.json.stringValue;
+        if (!res.ok || typeof raw !== 'string') return { status: res.ok ? 'missing' : 'error', lists: null, rev: '' };
+        var obj = null;
+        try { obj = JSON.parse(raw); } catch (e) { obj = null; }
+        if (!obj || typeof obj !== 'object') return { status: 'error', lists: null, rev: '' };
+        return { status: 'ok', lists: obj, rev: String(j.updateTime || '') };
+      })
+      .catch(function () { return { status: 'offline', lists: null, rev: '' }; });
+  }
   function saveLists(obj) {
     if (!obj || typeof obj !== 'object') return Promise.reject(new Error('nothing to save'));
     put(LKEY, obj);
@@ -3236,6 +3253,7 @@ react/cjs/react-jsx-runtime.production.js:
     save: function (rec) { return write(rec); },
     remove: function (id) { return removeQueued(id); },
     loadLists: function () { return loadLists(); },
+    loadListsMeta: function () { return loadListsMeta(); },
     saveLists: function (obj) { return saveLists(obj); },
     cachedLists: function () { var c = load(LKEY, null); return (c && typeof c === 'object') ? c : null; },
     isAdmin: function () { return isAdmin(); },
@@ -3495,6 +3513,90 @@ react/cjs/react-jsx-runtime.production.js:
 
   window.addEventListener('online', function () { setTimeout(flush, 800); });
   setTimeout(flush, 2500);
+})();
+</script>
+<script>
+/* lists-update bar: shows when the shared option lists changed while the app is open.
+   Triggers are the user's own actions (app opened, coming back to it, touching a field,
+   opening a choices list) - there is no timer and no background loop. */
+(function () {
+  var REVKEY = 'shiftreport.lists.rev.v1';
+  var LKEY = 'shiftreport.lists.cache.v1';
+  var THROTTLE = 120000;
+  var bar = null, btn = null, label = null, busy = false, last = 0, applying = false;
+
+  function getRev() { try { return localStorage.getItem(REVKEY) || ''; } catch (e) { return ''; } }
+  function setRev(v) { try { localStorage.setItem(REVKEY, String(v || '')); } catch (e) {} }
+  function cloud() { return window.__DFR_CLOUD; }
+
+  function show() {
+    if (bar || applying) return;
+    bar = document.createElement('aside');
+    bar.id = 'dfr-lists-bar';
+    bar.dir = 'rtl';
+    bar.lang = 'ar';
+    var below = document.getElementById('dfr-update-bar') ? 64 : 0;
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + ' + below + 'px);z-index:100001;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:9px 12px;background:#123a26;color:#fff;border:1px solid #8ba897;border-radius:12px;box-shadow:0 4px 16px #0004;font:600 14px system-ui,sans-serif';
+    label = document.createElement('span');
+    label.setAttribute('role', 'status');
+    label.textContent = 'يوجد تحديث';
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'تحديث';
+    btn.style.cssText = 'padding:7px 14px;border:none;border-radius:8px;background:#f5efe1;color:#123a26;font:inherit;cursor:pointer';
+    btn.addEventListener('click', apply);
+    bar.append(label, btn);
+    document.body.append(bar);
+  }
+
+  function hide() { if (bar) { bar.remove(); bar = null; btn = null; label = null; } }
+
+  function apply() {
+    var C = cloud();
+    if (!C || !C.loadListsMeta || applying) return;
+    applying = true;
+    if (btn) btn.disabled = true;
+    if (label) label.textContent = 'جاري التحديث…';
+    C.loadListsMeta().then(function (r) {
+      if (r && r.status === 'ok' && r.lists) {
+        setRev(r.rev);
+        try { localStorage.setItem(LKEY, JSON.stringify(r.lists)); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('dfr-lists', { detail: r.lists })); } catch (e) {}
+        hide();
+      } else if (label) {
+        label.textContent = 'التحديث ما كملش. جرّب تاني.';
+        if (btn) btn.disabled = false;
+      }
+    }).catch(function () {
+      if (label) label.textContent = 'التحديث ما كملش. جرّب تاني.';
+      if (btn) btn.disabled = false;
+    }).then(function () { applying = false; last = Date.now(); });
+  }
+
+  function check(force) {
+    var C = cloud();
+    if (!C || !C.loadListsMeta || busy || applying) return;
+    var now = Date.now();
+    if (!force && now - last < THROTTLE) return;
+    last = now;
+    busy = true;
+    C.loadListsMeta().then(function (r) {
+      if (!r || r.status !== 'ok' || !r.rev) return;
+      var seen = getRev();
+      if (!seen) { setRev(r.rev); return; }
+      if (r.rev !== seen) show();
+    }).catch(function () {}).then(function () { busy = false; });
+  }
+
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(false); });
+  document.addEventListener('focusin', function () { check(false); }, true);
+  document.addEventListener('pointerdown', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('[aria-label]') : null;
+    var al = el ? String(el.getAttribute('aria-label') || '') : '';
+    check(al.indexOf('Show all') === 0);
+  }, true);
+  window.addEventListener('online', function () { check(false); });
+  window.addEventListener('load', function () { setTimeout(function () { check(true); }, 1500); });
 })();
 </script>
 </body>
