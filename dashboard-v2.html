@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261215T084521Z-28d90197">
+<meta name="dfr-build" content="PKGTEST-20261215T234232Z-f4cabb43">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -993,6 +993,7 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'Concentration': 'التركيز',
     'Refiner': 'المصفي',
     'Drum type': 'نوع البرميل',
+    'Package type': 'نوع العبوة',
     'Start with drum': 'ابدأ من برميل',
     'Next drum number': 'رقم البرميل اللي بعده',
     'Last was': 'آخر واحد كان',
@@ -1018,6 +1019,8 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'not recorded': 'مش مسجل',
     'No drum type': 'من غير نوع برميل',
     'no drum type': 'من غير نوع برميل',
+    'No package type': 'من غير نوع عبوة',
+    'no package type': 'من غير نوع عبوة',
     'no refiner': 'من غير مصفي',
     'no concentration': 'من غير تركيز',
     'no note': 'من غير ملاحظة',
@@ -1071,7 +1074,8 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'Morning': 'نهاري',
     'Night': 'ليلي',
     'Use your app account in the login above. The dashboard reads the same reports with the same account.': 'استخدم حساب الأبلكيشن في الدخول اللي فوق. الداشبورد بيقرا نفس التقارير بنفس الحساب.',
-    'Each product, concentration, refiner, drum type and product type keeps its own numbering. Counted from this year\'s reports only, because the drums restart at 1 on 1 January.': 'كل منتج وتركيز ومصفي ونوع برميل ونوع منتج ليه ترقيم لوحده. بيتحسب من تقارير السنة دي بس، لأن البراميل بتبدأ من 1 يوم أول يناير.',
+    'Each product, concentration, refiner, drum type and product type keeps its own numbering. Counted from this year\'s reports only, because the drums restart at 1 on 1 January.': 'كل منتج وتركيز ومصفي ونوع عبوة ونوع منتج ليه ترقيم لوحده. بيتحسب من تقارير السنة دي بس، لأن البراميل بتبدأ من 1 يوم أول يناير.',
+    'Each product, concentration, refiner, package type and product type keeps its own numbering. Counted from this year\'s reports only, because the drums restart at 1 on 1 January.': 'كل منتج وتركيز ومصفي ونوع عبوة ونوع منتج ليه ترقيم لوحده. بيتحسب من تقارير السنة دي بس، لأن البراميل بتبدأ من 1 يوم أول يناير.',
     '1 product line in the saved reports has no product type, because the field did not exist when it was saved. It keeps its own series, shown as "not recorded", and is never counted as Aseptic or Frozen.': 'فيه صف منتج واحد في التقارير المحفوظة من غير نوع منتج، لأن الخانة دي مكانتش موجودة وقت الحفظ. بيفضل سلسلة لوحده، وبيظهر "مش مسجل"، ومش بيتحسب أسِبتك ولا فروزن.',
     'No production rows in this period.': 'مفيش صفوف إنتاج في الفترة دي.',
     'Nothing was saved in this period, so there is nothing to measure.': 'مفيش حاجة اتحفظت في الفترة دي، فمفيش حاجة نقيسها.',
@@ -1154,7 +1158,7 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
   var AR_DOW = { Mon: 'الاتنين', Tue: 'التلات', Wed: 'الأربع', Thu: 'الخميس', Fri: 'الجمعة', Sat: 'السبت', Sun: 'الحد' };
 
   var POST_WORDS = [
-    ['no drum type', 'من غير نوع برميل'], ['no concentration', 'من غير تركيز'],
+    ['no drum type', 'من غير نوع برميل'], ['no package type', 'من غير نوع عبوة'], ['no concentration', 'من غير تركيز'],
     ['no refiner', 'من غير مصفي'], ['مصفي من غير مصفي', 'من غير مصفي'], ['not recorded', 'مش مسجل'], ['no note', 'من غير ملاحظة'],
     ['Aseptic', 'أسِبتك'], ['Frozen', 'فروزن'], ['Morning', 'نهاري'], ['Night', 'ليلي'],
     ['drums', 'برميل'], ['stops', 'وقفات'], ['reports', 'تقارير'], ['tons', 'طن']
@@ -1474,7 +1478,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         var name = prodName(p.product);
         var brix = (p.brix || '').trim() || 'no concentration';
         var ref = (p.refiner || '').trim() || 'no refiner';
-        var drm = (p.drum || '').trim() || 'no drum type';
+        var drm = (p.pags || '').trim() || 'no package type';
         var pt = (p.ptype || '').trim() || 'not recorded';
         var end = num(p.end);
         if (end === null) return;
@@ -1519,7 +1523,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         '<label class="b-pk"><span>Product</span><select disabled>' + dash + '</select></label>' +
         '<label class="b-pk"><span>Concentration</span><select disabled>' + dash + '</select></label>' +
         '<label class="b-pk"><span>Refiner</span><select disabled>' + dash + '</select></label>' +
-        '<label class="b-pk"><span>Drum type</span><select disabled>' + dash + '</select></label>' +
+        '<label class="b-pk"><span>Package type</span><select disabled>' + dash + '</select></label>' +
         '<label class="b-pk"><span>Product type</span><select disabled>' + dash + '</select></label>' +
         '</div>' +
         '<div class="b-next"><div class="b-nlab">Start with drum</div><div class="b-nnum">1</div>' +
@@ -1553,7 +1557,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       '<label class="b-pk"><span>Product</span><select data-dp>' + products.map(function (v) { return opt(v, state.drumProduct); }).join('') + '</select></label>' +
       '<label class="b-pk"><span>Concentration</span><select data-db>' + brixes.map(function (v) { return opt(v, state.drumBrix); }).join('') + '</select></label>' +
       '<label class="b-pk"><span>Refiner</span><select data-dr>' + refs.map(function (v) { return opt(v, state.drumRefiner); }).join('') + '</select></label>' +
-      '<label class="b-pk"><span>Drum type</span><select data-dt>' + drums.map(function (v) { return opt(v, state.drumType); }).join('') + '</select></label>' +
+      '<label class="b-pk"><span>Package type</span><select data-dt>' + drums.map(function (v) { return opt(v, state.drumType); }).join('') + '</select></label>' +
       '<label class="b-pk"><span>Product type</span><select data-dk>' + ptypes.map(function (v) { return opt(v, state.drumPtype); }).join('') + '</select></label>' +
       '</div>' +
       '<div class="b-next">' +
@@ -1562,7 +1566,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       '<div class="b-nsub">Last was <b>' + kfmt(sel.last) + '</b> on ' + esc(fmtDate(sel.date)) +
       (sel.shift ? ' &middot; Shift ' + esc(shLabel(sel.shift)) : '') + (sel.line ? ' &middot; ' + esc(sel.line) : '') + '</div>' +
       '</div>' +
-      '<div class="b-more" style="padding:2px 14px 12px">Each product, concentration, refiner, drum type and product type keeps its own numbering. Counted from this year\'s reports only, because the drums restart at 1 on 1 January.</div>' +
+      '<div class="b-more" style="padding:2px 14px 12px">Each product, concentration, refiner, package type and product type keeps its own numbering. Counted from this year\'s reports only, because the drums restart at 1 on 1 January.</div>' +
       oldPtNote();
     var list = rows.slice(0, 8).map(function (r) {
       var on = r.k === sel.k ? ' is-sel' : '';
@@ -2382,12 +2386,12 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         var tp = (p.ptype || '').trim() || (A ? 'غير مسجل' : 'Not recorded');
         if (!(tp in tAgg)) { tAgg[tp] = 0; tOrder.push(tp); }
         tAgg[tp] += dr;
-        var dk = (p.drum || '').trim() || (A ? 'من غير نوع' : 'No drum type');
+        var dk = (p.pags || '').trim() || (A ? 'من غير نوع عبوة' : 'No package type');
         if (!(dk in dAgg)) { dAgg[dk] = 0; dOrder.push(dk); }
         dAgg[dk] += dr;
         var d = det[nm] || (det[nm] = { w: {}, dr: {}, n: 0 });
         var w = num(p.weight); if (w !== null) d.w[w] = 1;
-        if ((p.drum || '').trim()) d.dr[(p.drum || '').trim()] = 1;
+        if ((p.pags || '').trim()) d.dr[(p.pags || '').trim()] = 1;
         d.n++;
       });
     });
@@ -2428,7 +2432,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       var detRows = rows.map(function (r) {
         var d = det[r.nm] || { w: {}, dr: {}, n: 0 };
         var ws = Object.keys(d.w).map(function (x) { return x + ' kg'; }).join(', ') || (A ? 'من غير وزن' : 'no weight');
-        var drs = Object.keys(d.dr).join(', ') || (A ? 'من غير نوع' : 'no drum type');
+        var drs = Object.keys(d.dr).join(', ') || (A ? 'من غير نوع عبوة' : 'no package type');
         return '<div class="b-cause"><span><b>' + esc(r.nm) + '</b><br><span class="mp-sub">' + esc(ws) + ' &middot; ' + esc(drs) + '</span></span>' +
           '<span class="meta">' + kfmt(r.d0) + '<br><span class="mp-sub">' + tfmt(r.t0) + ' t &middot; ' + d.n + (A ? ' تقرير' : ' report' + (d.n === 1 ? '' : 's')) + '</span></span></div>';
       }).join('');
@@ -2436,7 +2440,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         '<div class="mp-lab">' + (A ? 'باقي القائمة' : 'Rest of the list') + '</div>' +
         '<div class="b-list mp-scroll">' + pRows(rest, HEAD + 1) + '</div>' +
         '<div class="mp-lab">' + (A ? 'نوع المنتج' : 'Product type') + '</div><div class="mp-chips">' + tChips + '</div>' +
-        '<div class="mp-lab">' + (A ? 'نوع البرميل' : 'Drum type') + '</div><div class="mp-chips">' + dChips + '</div>' +
+        '<div class="mp-lab">' + (A ? 'نوع العبوة' : 'Package type') + '</div><div class="mp-chips">' + dChips + '</div>' +
         '<div class="mp-lab">' + (A ? 'كل منتج مشي إزاي' : 'How each product ran') + '</div><div class="b-causes">' + detRows + '</div>' +
         '</div>' +
         '<button class="mp-btn" type="button" aria-expanded="false" onclick="var s=document.getElementById(\'mps\');var o=s.classList.toggle(\'open\');this.setAttribute(\'aria-expanded\',o?\'true\':\'false\');">' +
