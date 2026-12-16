@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261216T005800Z-309b4693">
+<meta name="dfr-build" content="20261216T034000Z-85c79e52">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -871,6 +871,10 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     }).join(' \u00b7 ');
   }
   function rTons(r) { return prods(r).reduce(function (s, p) { return s + tonsOf(p); }, 0); }
+  /* the drum lines only: bags, boxes and pails are counted on their own line
+     and never added to a drum figure. */
+  function rDrumsD(r) { return prods(r).reduce(function (s, p) { return isDrum(p) ? s + drumsOf(p) : s; }, 0); }
+  function rTonsD(r) { return prods(r).reduce(function (s, p) { return isDrum(p) ? s + tonsOf(p) : s; }, 0); }
   function mins(t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : 0; }
   function stopMins(s) {
     if (!s || !s.from || !s.to) return 0;
@@ -1038,6 +1042,7 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'since 1 Jan': 'من أول يناير',
     'since 1 Jan 2026': 'من أول يناير 2026',
     'drums': 'برميل',
+    'units': 'وحدة',
     'tons': 'طن',
     't': 'طن',
     'reports': 'تقارير',
@@ -1140,8 +1145,9 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'Production · since 1 jan': 'الإنتاج · من أول يناير',
     'Downtime · since 1 jan': 'التوقف · من أول يناير',
     'OEE · since 1 jan': 'OEE · من أول يناير',
-    'drums a day on average': 'برميل في اليوم في المتوسط',
-    'drums this year': 'برميل السنة دي',
+    'units a day on average': 'وحدة في اليوم في المتوسط',
+    'units this year': 'وحدة السنة دي',
+    'units in this range': 'وحدة في الفترة دي',
     'drums today': 'برميل النهاردة',
     'drums ·': 'برميل ·',
     'no drums in the 7 days before': 'مفيش براميل في الـ7 أيام اللي فاتت',
@@ -1296,12 +1302,13 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     [/^(\d+) days? with a report$/, '$1 يوم فيه تقرير'],
     [/^(\d+) days? with no report$/, '$1 يوم من غير تقرير'],
     [/^(\d+) shifts? with a report · ([\d,]+) drums · ([\dhm ]+) stopped$/, '$1 وردية فيها تقرير · $2 برميل · $3 توقف'],
-    [/^Best day: ([\d,]+) drums$/, 'أحسن يوم: $1 برميل'],
+    [/^Best day: ([\d,]+) units$/, 'أحسن يوم: $1 وحدة'],
     [/^([\d.,]+) t · (\d+) reports?$/, function (m, a, b) { return a + ' طن · ' + b + ' ' + pl(b, RP[0], RP[1], RP[2], RP[3]); }],
     [/^([\d.,]+) t$/, '$1 طن'],
     [/^([\d,]+) drums$/, function (m, a) { return a + ' ' + pl(a, DR[0], DR[1], DR[2], DR[3]); }],
-    [/^drums a day on average · ([\d.,]+) t in 7 days$/, 'برميل في اليوم في المتوسط · $1 طن في 7 أيام'],
-    [/^drums this year · ([\d.,]+) t$/, 'برميل السنة دي · $1 طن'],
+    [/^units a day on average · ([\d.,]+) t in (\d+) days?$/, 'وحدة في اليوم في المتوسط · $1 طن في $2 يوم'],
+    [/^units this year · ([\d.,]+) t$/, 'وحدة السنة دي · $1 طن'],
+    [/^units in this range · ([\d.,]+) t$/, 'وحدة في الفترة دي · $1 طن'],
     [/^drums today · ([\d.,]+) t$/, 'برميل النهاردة · $1 طن'],
     [/^drums · ([\d.,]+) t$/, 'برميل · $1 طن'],
     [/^Shift ([AB]) · ([\d.,]+) t$/, 'وردية $1 · $2 طن'],
@@ -1536,9 +1543,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       : (t.reports + ' report' + (t.reports === 1 ? '' : 's') + ' so far');
     return '<section class="b-hero">' +
       '<div class="eyebrow">' + periodLabel(per) + '</div>' +
-      '<div class="b-big"><span class="n">' + kfmt(a.drums) + '</span><span class="u">drums</span></div>' +
+      '<div class="b-big"><span class="n">' + kfmt(a.drums) + '</span><span class="u">units</span></div>' +
       '<div class="b-sub"><b>' + tfmt(a.tons) + '</b><span>tons</span></div>' + unitsBox(a.units) +
-      '<div class="b-today"><span class="lab">' + stripLab + '</span><b>' + kfmt(stripD) + '</b><span>drums</span><span class="sep">|</span><b>' + tfmt(stripT) + '</b><span>t</span>' +
+      '<div class="b-today"><span class="lab">' + stripLab + '</span><b>' + kfmt(stripD) + '</b><span>units</span><span class="sep">|</span><b>' + tfmt(stripT) + '</b><span>t</span>' +
       '<span class="rt">' + stripR + '</span></div>' +
       '<p class="note">' + a.reports + ' report' + (a.reports === 1 ? '' : 's') + ' &middot; ' + Object.keys(a.products).length + ' product' + (Object.keys(a.products).length === 1 ? '' : 's') + ' &middot; ' + (extra || '') + '</p>' +
       '</section>';
@@ -1700,7 +1707,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       months.forEach(function (v) { sum += v; });
       var best = months.indexOf(Math.max.apply(null, months));
       return card('Drums per month', 'since 1 Jan ' + yr, spark(months, labs, t.getMonth()) +
-        '<div class="b-trendfoot">' + kfmt(sum) + ' drums this year' + (sum ? ' &middot; best month ' + MON[best] + ', ' + kfmt(months[best]) : '') + '</div>');
+        '<div class="b-trendfoot">' + kfmt(sum) + ' units this year' + (sum ? ' &middot; best month ' + MON[best] + ', ' + kfmt(months[best]) : '') + '</div>');
     }
     var days = [];
     for (i = 6; i >= 0; i--) { d = new Date(t); d.setDate(d.getDate() - i); days.push(d); }
@@ -1725,7 +1732,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       chip = '<span class="dlt flat">no drums in the 7 days before</span>';
     }
     return card('Drums per day', 'last 7 days',
-      '<div class="b-trendhead"><b>' + kfmt(sum) + '</b><span>drums</span>' + chip + '</div>' +
+      '<div class="b-trendhead"><b>' + kfmt(sum) + '</b><span>units</span>' + chip + '</div>' +
       spark(cur, days.map(function (x) { return DOW[x.getDay()]; }), 6));
   }
 
@@ -2108,7 +2115,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     if (['today', '7d'].indexOf(state.period.kind) >= 0) h += trendCard();
 
     /* chart */
-    var title, body, hint = 'drums';
+    var title, body, hint = 'units';
     if (state.period.kind === 'today') {
       title = 'Today by shift';
       var sm = a.shifts.M.d, sn = a.shifts.N.d, se = a.shifts[''].d, mx = Math.max(sm, sn, se, 1);
@@ -2140,7 +2147,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       mi.forEach(function (x) { if (x.v === bm && bm > 0) x.top = true; });
       var days = {};
       recs.forEach(function (r) { if (r.date) days[r.date] = 1; });
-      body = '<div class="b-week"><span class="w1">' + kfmt(a.drums) + '</span><span class="w2">drums this year &middot; ' + tfmt(a.tons) + ' t</span></div>' +
+      body = '<div class="b-week"><span class="w1">' + kfmt(a.drums) + '</span><span class="w2">units this year &middot; ' + tfmt(a.tons) + ' t</span></div>' +
         '<div class="b-plot"><div class="b-grid"><i></i><i></i><i></i><i></i></div>' + bars(mi, '', ml) + '</div>' +
         '<div class="b-chartfoot"><span>' + Object.keys(days).length + ' days with a report</span><span>' + a.reports + ' reports</span></div>';
     } else {
@@ -2160,7 +2167,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         }
         var bmx = Math.max.apply(null, mi.map(function (x) { return x.v; }));
         mi.forEach(function (x) { if (x.v === bmx && bmx > 0) x.top = true; });
-        body = '<div class="b-week"><span class="w1">' + kfmt(a.drums) + '</span><span class="w2">drums in this range &middot; ' + tfmt(a.tons) + ' t</span></div>' +
+        body = '<div class="b-week"><span class="w1">' + kfmt(a.drums) + '</span><span class="w2">units in this range &middot; ' + tfmt(a.tons) + ' t</span></div>' +
           '<div class="b-plot"><div class="b-grid"><i></i><i></i><i></i><i></i></div>' + bars(mi, '', ml) + '</div>' +
           '<div class="b-chartfoot"><span>' + a.reports + ' report' + (a.reports === 1 ? '' : 's') + '</span><span>' + nd + ' days</span></div>';
       } else {
@@ -2175,12 +2182,12 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         var best = Math.max.apply(null, items.map(function (x) { return x.v; }));
         items.forEach(function (x) { if (x.v === best && best > 0) x.top = true; });
         var avg = a.drums / nd;
-        body = '<div class="b-week"><span class="w1">' + kfmt(avg) + '</span><span class="w2">drums a day on average &middot; ' + tfmt(a.tons) + ' t in ' + nd + ' day' + (nd === 1 ? '' : 's') + '</span></div>' +
+        body = '<div class="b-week"><span class="w1">' + kfmt(avg) + '</span><span class="w2">units a day on average &middot; ' + tfmt(a.tons) + ' t in ' + nd + ' day' + (nd === 1 ? '' : 's') + '</span></div>' +
           '<div class="b-plot"><div class="b-grid"><i></i><i></i><i></i><i></i></div>' + bars(items, '', labs) + '</div>' +
-          '<div class="b-chartfoot"><span>Best day: ' + (best ? kfmt(best) + ' drums' : 'none') + '</span><span>' + items.filter(function (x) { return !x.v; }).length + ' days with no report</span></div>';
+          '<div class="b-chartfoot"><span>Best day: ' + (best ? kfmt(best) + ' units' : 'none') + '</span><span>' + items.filter(function (x) { return !x.v; }).length + ' days with no report</span></div>';
       }
     }
-    h += card(title, hint, body);
+    h += card(title, hint, body + unitsBox(a.units));
 
     h += productsSection(recs, a);
 
@@ -2536,7 +2543,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var h = '<section class="b-card mp" id="mps">' +
       '<div class="b-ch"><h2>' + (A ? 'حسب المنتج' : 'By product') + '</h2>' +
       '<span class="hint">' + n + (A ? ' منتج' : ' product' + (n === 1 ? '' : 's')) + '</span></div>' +
-      '<div class="b-ptot"><span>' + (A ? 'الإجمالي' : 'Total') + '</span><span><b>' + kfmt(a.drums) + '</b> ' + (A ? 'برميل' : 'drums') +
+      '<div class="b-ptot"><span>' + (A ? 'الإجمالي' : 'Total') + '</span><span><b>' + kfmt(a.drums) + '</b> ' + (A ? 'وحدة' : 'units') +
       ' &middot; <b>' + tfmt(a.tons) + '</b> t</span></div>' +
       '<div class="b-list">' + pRows(head, 1) + '</div>';
 
@@ -2585,7 +2592,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var rows = Object.keys(a.products).map(function (k) { return { nm: k, d: a.products[k], t: tfmt(pt[k] || 0) + ' t' }; })
       .sort(function (x, y) { return y.d - x.d; });
     var h = '<section class="b-hero"><div class="eyebrow">Production &middot; ' + periodLabel(state.period) + '</div>' +
-      '<div class="b-big"><span class="n">' + kfmt(a.drums) + '</span><span class="u">drums</span></div>' +
+      '<div class="b-big"><span class="n">' + kfmt(a.drums) + '</span><span class="u">units</span></div>' +
       '<div class="b-sub"><b>' + tfmt(a.tons) + '</b><span>tons</span><span class="sep">|</span><span>' + rows.length + ' product' + (rows.length === 1 ? '' : 's') + '</span></div>' +
       unitsBox(a.units) + '<p class="note">' + a.reports + ' report' + (a.reports === 1 ? '' : 's') + ' in this period</p></section>';
     if (!state.recs.length) { h += emptyCard('Products come from the production rows of each saved report.'); return h; }
@@ -2598,6 +2605,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var ptAgg = {}, ptOrder = [];
     recs.forEach(function (r) {
       prods(r).forEach(function (p) {
+        if (!isDrum(p)) return;
         var k = (p.ptype || '').trim() || 'Not recorded';
         if (!(k in ptAgg)) { ptAgg[k] = 0; ptOrder.push(k); }
         ptAgg[k] += drumsOf(p);
@@ -2619,6 +2627,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var drAgg = {}, drOrder = [];
     recs.forEach(function (r) {
       prods(r).forEach(function (p) {
+        if (!isDrum(p)) return;
         var k = (p.drum || '').trim() || 'No drum type';
         if (!(k in drAgg)) { drAgg[k] = 0; drOrder.push(k); }
         drAgg[k] += drumsOf(p);
@@ -2633,7 +2642,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     });
     if (drRestN) drSegs.push({ label: 'Other types (' + drRestN + ')', v: drRest, val: kfmt(drRest) + ' drums', c: 'dn6' });
     h += card('Drums by drum type', drRows.length + ' type' + (drRows.length === 1 ? '' : 's'),
-      donut(drSegs, kfmt(a.drums), 'drums'));
+      donut(drSegs, kfmt(a.drumsD), 'drums'));
 
     /* how each product ran: weights, drums and how many reports carried it */
     var det = {};
