@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="40">
+<meta name="dfr-build" content="41">
 
 <script>
 (function () {
@@ -1975,7 +1975,7 @@ Error generating stack: `+a.message+`
             cl,
           );
         }),
-        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 36" }),
+        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 41" }),
       ],
     });
   }
@@ -2384,7 +2384,7 @@ Error generating stack: `+a.message+`
           (setRoRec(q), E(""), g("form"));
           return;
         }
-        (l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec({ deviceId: dvz || dv, docId: dcz || "", engineer: q.engineer || "" }), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
+        (l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec({ deviceId: dvz || dv, docId: dcz || "", engineer: q.engineer || "", uid: q.uid || "" }), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
       },
       backToList = () => {
         (setRoRec(null), g("history"));
@@ -2394,14 +2394,17 @@ Error generating stack: `+a.message+`
         let eD = edk || anc || new Date().toISOString(),
           aS = syncSec(a),
           dvx = (window.__DFR_CLOUD && window.__DFR_CLOUD.deviceId()) || "";
-        if (edkRec && edkRec.deviceId && edkRec.deviceId !== dvx && window.__DFR_CLOUD) {
-          let rc = { ...aS, savedAt: eD, deviceId: edkRec.deviceId, engineer: edkRec.engineer || "" },
+        if (edkRec && edkRec.deviceId && (edkRec.deviceId !== dvx || edkRec.docId) && window.__DFR_CLOUD) {
+          let rc = { ...aS, savedAt: eD, deviceId: edkRec.deviceId, engineer: edkRec.engineer || "", uid: edkRec.uid || aS.uid || "" },
             rid = edkRec.docId || (rc.deviceId || "") + "_" + eD;
           (E("Saving\u2026"),
             window.__DFR_CLOUD
               .save({ ...rc, docId: rid })
               .then(() => {
-                (E("Save done."), window.__DFR_CLOUD.refresh());
+                E("Save done.");
+                var savedForSheet = { ...rc, docId: rid };
+                if (window.__DFR_SHEET_SYNC) window.__DFR_SHEET_SYNC.enqueue(savedForSheet);
+                window.__DFR_CLOUD.refresh();
               })
               .catch(() => E("No internet. The change was not saved.")),
             setEdk(""),
@@ -3002,7 +3005,7 @@ react/cjs/react-jsx-runtime.production.js:
       shift: { stringValue: String(rec.shift || '') },
       line: { stringValue: String(rec.line || '') },
       product: { stringValue: String(rec.product || '') },
-      uid: { stringValue: String((AUTH && AUTH.uid) || '') },
+      uid: { stringValue: String(Object.prototype.hasOwnProperty.call(rec, 'uid') ? rec.uid : ((AUTH && AUTH.uid) || '')) },
       updatedAt: { stringValue: new Date().toISOString() }
     } };
   }
@@ -3389,12 +3392,40 @@ react/cjs/react-jsx-runtime.production.js:
   function recKey(r) { return [r.date || '', r.shift || '', r.line || '', r.savedAt || ''].join('#'); }
 
   function docId(rec) {
-    var id = (rec.deviceId || '') + '_' + (rec.savedAt || '');
+    var id = rec && rec.docId ? String(rec.docId) : String((rec && rec.deviceId) || '') + '_' + String((rec && rec.savedAt) || '');
     return id.replace(/[^0-9A-Za-z_.:-]/g, '');
   }
 
+  function stableValue(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return '[' + v.map(stableValue).join(',') + ']';
+    if (v && typeof v === 'object') {
+      return '{' + Object.keys(v).sort().map(function (k) {
+        return JSON.stringify(k) + ':' + stableValue(v[k]);
+      }).join(',') + '}';
+    }
+    var out = JSON.stringify(v);
+    return out === undefined ? 'null' : out;
+  }
+
+  function revisionKey(rec) {
+    var id = docId(rec), text = stableValue(rec);
+    var h1 = 2166136261, h2 = 2246822519;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 16777619);
+      h2 = Math.imul(h2 ^ ch, 3266489917);
+    }
+    return id + '#' + (h1 >>> 0).toString(36) + '-' + (h2 >>> 0).toString(36) + '-' + text.length;
+  }
+
+  function sentHas(signature) {
+    var done = load(SENT, []);
+    return Array.isArray(done) && done.indexOf(signature) >= 0;
+  }
+
   function sheetDiagnostic(res) {
-    var errors = 'NO_SECRET BAD_SECRET NO_RECORD NO_TAB AUTH_REQUIRED AUTH_INVALID AUTH_CHECK_FAILED NO_ACCOUNT ACCOUNT_CHECK_FAILED NOT_APPROVED SHEET_WRITE_FAILED NETWORK_ERROR SERVER_RESPONSE_INVALID HTTP_ERROR'.split(' ');
+    var errors = 'NO_SECRET BAD_SECRET NO_RECORD NO_TAB AUTH_REQUIRED AUTH_INVALID AUTH_CHECK_FAILED NO_ACCOUNT ACCOUNT_CHECK_FAILED NOT_APPROVED SHEET_WRITE_FAILED NETWORK_ERROR SERVER_RESPONSE_INVALID HTTP_ERROR DUPLICATE_NOT_WRITTEN'.split(' ');
     var reasons = 'INVALID_ID_TOKEN MISSING_ID_TOKEN TOKEN_EXPIRED USER_DISABLED USER_NOT_FOUND INVALID_ARGUMENT UNAUTHENTICATED PERMISSION_DENIED NOT_FOUND RESOURCE_EXHAUSTED FAILED_PRECONDITION DEADLINE_EXCEEDED INTERNAL UNAVAILABLE API_KEY_HTTP_REFERRER_BLOCKED API_KEY_IP_ADDRESS_BLOCKED API_KEY_SERVICE_BLOCKED API_KEY_INVALID SERVICE_DISABLED URLFETCH_SCOPE_REQUIRED URLFETCH_EXCEPTION UPSTREAM_ERROR UPSTREAM_RESPONSE_INVALID'.split(' ');
     var error = errors.indexOf(res && res.error) >= 0 ? res.error : 'SERVER_RESPONSE_INVALID';
     var parts = [error];
@@ -3446,7 +3477,10 @@ react/cjs/react-jsx-runtime.production.js:
           if (!r.ok) return { error: 'HTTP_ERROR', httpStatus: r.status };
           try {
             var j = JSON.parse(txt);
-            if (j && typeof j.ok === 'boolean') return j;
+            if (j && typeof j.ok === 'boolean') {
+              if (j.ok && (j.duplicate === true || !(Number(j.rows) > 0))) return { error: 'DUPLICATE_NOT_WRITTEN' };
+              return j;
+            }
           } catch (e) {}
           return { error: 'SERVER_RESPONSE_INVALID' };
         });
@@ -3455,17 +3489,48 @@ react/cjs/react-jsx-runtime.production.js:
   }
 
   var busy = false;
+  var lastSeen = Object.create(null);
+  (function seedLastSeen() {
+    var arr = load(HIST, []);
+    if (!Array.isArray(arr)) return;
+    for (var i = 0; i < arr.length; i++) {
+      var r = arr[i]; if (r) lastSeen[docId(r)] = revisionKey(r);
+    }
+  })();
+
+  function enqueue(rec) {
+    var q = load(PEND, []), id = docId(rec), signature = revisionKey(rec);
+    for (var i = 0; i < q.length; i++) if (docId(q[i]) === id) {
+      if (revisionKey(q[i]) === signature) return false;
+      q[i] = rec; put(PEND, q); return true;
+    }
+    q.push(rec); put(PEND, q.slice(-50)); return true;
+  }
+
+  function enqueueRevision(rec) {
+    if (!rec) return false;
+    var id = docId(rec), signature = revisionKey(rec);
+    lastSeen[id] = signature;
+    if (sentHas(signature)) return false;
+    var added = enqueue(rec);
+    if (added) setTimeout(flush, 600);
+    return added;
+  }
+
   function flush() {
     if (busy) return;
     var q = load(PEND, []);
     if (!q.length) return;
     busy = true;
-    var rec = q[0];
+    var rec = q[0], signature = revisionKey(rec);
     post(rec).then(function (res) {
       busy = false;
-      if (res && res.ok) {
-        put(PEND, load(PEND, []).filter(function (r) { return recKey(r) !== recKey(rec); }));
-        var s = load(SENT, []); s.push(recKey(rec)); put(SENT, s.slice(-500));
+      if (res && res.ok && Number(res.rows) > 0 && res.duplicate !== true) {
+        put(PEND, load(PEND, []).filter(function (r) { return revisionKey(r) !== signature; }));
+        var sent = load(SENT, []);
+        if (sent.indexOf(signature) < 0) sent.push(signature);
+        put(SENT, sent.slice(-500));
+        lastSeen[docId(rec)] = signature;
         toast('\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0642\u0631\u064a\u0631 \u0644\u0644\u0634\u064a\u062a \u2705', true);
         setTimeout(flush, 400);
       } else if (res && (res.error === 'NOT_APPROVED')) {
@@ -3476,28 +3541,24 @@ react/cjs/react-jsx-runtime.production.js:
     });
   }
 
-  function enqueue(rec) {
-    var q = load(PEND, []);
-    for (var i = 0; i < q.length; i++) if (recKey(q[i]) === recKey(rec)) return;
-    q.push(rec);
-    put(PEND, q.slice(-50));
-  }
+  window.__DFR_SHEET_SYNC = { enqueue: enqueueRevision };
 
   var orig = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function (k, v) {
     orig(k, v);
     if (k !== HIST) return;
     try {
-      var arr = JSON.parse(v), rec = null, best = -1;
+      var arr = JSON.parse(v), changed = false;
+      if (!Array.isArray(arr)) return;
       for (var i = 0; i < arr.length; i++) {
-        var t = Date.parse((arr[i] && arr[i].savedAt) || '') || 0;
-        if (t >= best) { best = t; rec = arr[i]; }
+        var rec = arr[i]; if (!rec) continue;
+        var id = docId(rec), signature = revisionKey(rec);
+        if (lastSeen[id] === signature) continue;
+        lastSeen[id] = signature;
+        if (sentHas(signature)) continue;
+        if (enqueue(rec)) changed = true;
       }
-      if (!rec) return;
-      var done = load(SENT, []);
-      if (done.indexOf(recKey(rec)) >= 0) return;
-      enqueue(rec);
-      setTimeout(flush, 600);
+      if (changed) setTimeout(flush, 600);
     } catch (e) {}
   };
 
