@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261216T235237Z-131f7173">
+<meta name="dfr-build" content="20261216T001100Z-cff9a08c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -106,6 +106,8 @@ html.dark .sr-pv{background:#3a2f1e;border-color:#5c4a2a;color:#f0d9b0}
 .b-x.m31{grid-template-columns:repeat(31,1fr);gap:3px}
 .b-x.m31 span{font-size:9px}
 .b-bars.m2{grid-template-columns:repeat(2,1fr);gap:30px;padding:0 22px}
+.b-bars.m3{grid-template-columns:repeat(3,1fr);gap:22px;padding:0 16px}
+.b-x .shl{font-style:normal}
 .b-bars.m2 .b-b .val{font-size:13px}
 .b-x.m2{grid-template-columns:repeat(2,1fr);gap:30px;padding:0 22px;margin-top:8px}
 .b-x.m2 span{font-size:12px;font-weight:600}
@@ -254,6 +256,8 @@ html.dark .b-splitbar{background:#2a2f31}
 .b-splitbar i{display:block;height:100%}
 .b-splitbar i.a{background:#123a26}
 .b-splitbar i.b{background:#3fa89a}
+.b-splitbar i.c{background:#b9b3a6}
+html.dark .b-splitbar i.c{background:#5a6266}
 html.dark .b-splitbar i.a{background:#4f8a6b}
 .b-splitlab{display:flex;justify-content:space-between;font-size:12px;margin-top:8px;color:var(--ds-ink-2)}
 .b-splitlab b{color:var(--ds-ink);font-weight:700}
@@ -896,14 +900,15 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
 
   /* ---------- aggregation ---------- */
   function agg(recs) {
-    var out = { drums: 0, tons: 0, reports: recs.length, products: {}, shifts: { A: { d: 0, t: 0 }, B: { d: 0, t: 0 }, '': { d: 0, t: 0 } }, stops: [], lines: {} };
+    var out = { drums: 0, tons: 0, reports: recs.length, products: {}, shifts: { M: { d: 0, t: 0 }, N: { d: 0, t: 0 }, '': { d: 0, t: 0 } }, stops: [], lines: {} };
     recs.forEach(function (r) {
       out.drums += rDrums(r); out.tons += rTons(r);
       prods(r).forEach(function (p) {
         var name = prodName(p.product);
         out.products[name] = (out.products[name] || 0) + drumsOf(p);
       });
-      var sh = (r.shift === 'B' ? 'B' : (r.shift === 'A' ? 'A' : ''));
+      var sv = shLabel(r.shift);
+      var sh = (sv === 'Morning' ? 'M' : (sv === 'Night' ? 'N' : ''));
       out.shifts[sh].d += rDrums(r); out.shifts[sh].t += rTons(r);
       out.lines[r.line || '-'] = (out.lines[r.line || '-'] || 0) + 1;
       (Array.isArray(r.stops) ? r.stops : []).forEach(function (s) {
@@ -942,7 +947,15 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
   }
 
   /* ---------- html helpers ---------- */
-  function shLabel(v) { var t = String(v == null ? '' : v).trim().toLowerCase(); if (t === 'a') return 'Morning'; if (t === 'b') return 'Night'; return v == null ? '' : v; }
+  function shLabel(v) {
+    var s = String(v == null ? '' : v).toLowerCase();
+    if (s.indexOf('night') >= 0 || s.indexOf('ليلي') >= 0) return 'Night';
+    if (s.indexOf('morning') >= 0 || s.indexOf('نهاري') >= 0 || s.indexOf('day') >= 0) return 'Morning';
+    var t = s.replace(/\s+/g, '');
+    if (t === 'a' || t === 'a1' || t === 'a2') return 'Morning';
+    if (t === 'b' || t === 'b1' || t === 'b2') return 'Night';
+    return v == null ? '' : v;
+  }
       /* ---------- language (Arabic default, English switch) ---------- */
   var LKEY = 'dfr.dash.lang';
   var LANG = ls(LKEY, 'ar') === 'en' ? 'en' : 'ar';
@@ -978,6 +991,10 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'Today by shift': 'النهاردة حسب الوردية',
     'By product': 'حسب المنتج',
     'Shift A vs B': 'وردية أ مقابل ب',
+    'Morning vs night': 'نهاري مقابل ليلي',
+    'Morning shift': 'وردية نهاري',
+    'Night shift': 'وردية ليلي',
+    'No shift': 'من غير وردية',
     'Shift A': 'وردية أ',
     'Shift B': 'وردية ب',
     'No report saved today': 'مفيش تقرير محفوظ النهاردة',
@@ -2022,14 +2039,23 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var title, body, hint = 'drums';
     if (state.period.kind === 'today') {
       title = 'Today by shift';
-      var sa = a.shifts.A.d, sb = a.shifts.B.d, mx = Math.max(sa, sb, 1);
+      var sm = a.shifts.M.d, sn = a.shifts.N.d, se = a.shifts[''].d, mx = Math.max(sm, sn, se, 1);
+      var three = se > 0;
+      var nrep = a.reports;
+      var repFoot = nrep
+        ? (LANG === 'ar'
+            ? (nrep === 1 ? 'تقرير واحد محفوظ النهاردة' : (nrep === 2 ? 'تقريران محفوظان النهاردة' : (nrep <= 10 ? nrep + ' تقارير محفوظة النهاردة' : nrep + ' تقرير محفوظ النهاردة')))
+            : (nrep + ' report' + (nrep === 1 ? '' : 's') + ' saved today'))
+        : (LANG === 'ar' ? 'مفيش تقرير محفوظ النهاردة' : 'No report saved today');
       body = '<div class="b-week"><span class="w1">' + kfmt(a.drums) + '</span><span class="w2">drums today &middot; ' + tfmt(a.tons) + ' t</span></div>' +
         '<div class="b-plot"><div class="b-grid"><i></i><i></i><i></i><i></i></div>' +
-        '<div class="b-bars m2">' +
-        '<div class="b-b top"><span class="val">' + kfmt(sa) + '</span><div class="bar" style="height:' + Math.max(2, Math.round(sa * 100 / mx)) + '%"></div></div>' +
-        '<div class="b-b"><span class="val">' + kfmt(sb) + '</span><div class="bar" style="height:' + Math.max(2, Math.round(sb * 100 / mx)) + '%"></div></div>' +
-        '</div><div class="b-x m2"><span>Shift A &middot; ' + tfmt(a.shifts.A.t) + ' t</span><span>Shift B &middot; ' + tfmt(a.shifts.B.t) + ' t</span></div></div>' +
-        '<div class="b-chartfoot"><span>' + (a.reports ? a.reports + ' report' + (a.reports === 1 ? '' : 's') + ' saved today' : 'No report saved today') + '</span><span>' + esc(Object.keys(a.lines).join(' &middot; ')) + '</span></div>';
+        '<div class="b-bars ' + (three ? 'm3' : 'm2') + '">' +
+        '<div class="b-b top"><span class="val">' + kfmt(sm) + '</span><div class="bar" style="height:' + Math.max(2, Math.round(sm * 100 / mx)) + '%"></div></div>' +
+        '<div class="b-b"><span class="val">' + kfmt(sn) + '</span><div class="bar" style="height:' + Math.max(2, Math.round(sn * 100 / mx)) + '%"></div></div>' +
+        (three ? '<div class="b-b"><span class="val">' + kfmt(se) + '</span><div class="bar" style="height:' + Math.max(2, Math.round(se * 100 / mx)) + '%"></div></div>' : '') +
+        '</div><div class="b-x ' + (three ? 'm3' : 'm2') + '"><span><i class="shl">Morning</i> &middot; ' + tfmt(a.shifts.M.t) + ' t</span><span><i class="shl">Night</i> &middot; ' + tfmt(a.shifts.N.t) + ' t</span>' +
+        (three ? '<span><i class="shl">No shift</i> &middot; ' + tfmt(a.shifts[''].t) + ' t</span>' : '') + '</div></div>' +
+        '<div class="b-chartfoot"><span>' + repFoot + '</span><span>' + Object.keys(a.lines).map(function (x) { return esc(x); }).join(' &middot; ') + '</span></div>';
     } else if (state.period.kind === 'year') {
       title = 'By month &middot; ' + today().getFullYear();
       var mi = [], ml = [];
@@ -2087,14 +2113,19 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     h += productsSection(recs, a);
 
     /* shifts */
-    var tot = a.shifts.A.d + a.shifts.B.d + a.shifts[''].d || 1;
-    var pa = Math.round((a.shifts.A.d + a.shifts[''].d) * 100 / tot), pb = 100 - pa;
-    h += card('Shift A vs B', periodLabel(state.period),
-      '<div class="b-split"><div class="b-splitbar"><i class="a" style="width:' + pa + '%"></i><i class="b" style="width:' + pb + '%"></i></div>' +
-      '<div class="b-splitlab"><span><b>A</b> ' + pa + '%</span><span><b>B</b> ' + pb + '%</span></div></div>' +
+    var shM = a.shifts.M, shN = a.shifts.N, shE = a.shifts[''];
+    var tot = shM.d + shN.d + shE.d || 1;
+    var pm = Math.round(shM.d * 100 / tot), pn = Math.round(shN.d * 100 / tot);
+    var pe = Math.max(0, 100 - pm - pn), hasE = shE.d > 0;
+    h += card('Morning vs night', periodLabel(state.period),
+      '<div class="b-split"><div class="b-splitbar"><i class="a" style="width:' + pm + '%"></i><i class="b" style="width:' + pn + '%"></i>' +
+      (hasE ? '<i class="c" style="width:' + pe + '%"></i>' : '') + '</div>' +
+      '<div class="b-splitlab"><span><b>Morning</b> ' + pm + '%</span><span><b>Night</b> ' + pn + '%</span>' +
+      (hasE ? '<span><b>No shift</b> ' + pe + '%</span>' : '') + '</div></div>' +
       '<div class="b-shiftcards">' +
-      '<div class="b-sc"><div class="k">Shift A</div><div class="v">' + kfmt(a.shifts.A.d + a.shifts[''].d) + '</div><div class="s">drums &middot; ' + tfmt(a.shifts.A.t + a.shifts[''].t) + ' t</div></div>' +
-      '<div class="b-sc"><div class="k">Shift B</div><div class="v">' + kfmt(a.shifts.B.d) + '</div><div class="s">drums &middot; ' + tfmt(a.shifts.B.t) + ' t</div></div>' +
+      '<div class="b-sc"><div class="k">Morning shift</div><div class="v">' + kfmt(shM.d) + '</div><div class="s">drums &middot; ' + tfmt(shM.t) + ' t</div></div>' +
+      '<div class="b-sc"><div class="k">Night shift</div><div class="v">' + kfmt(shN.d) + '</div><div class="s">drums &middot; ' + tfmt(shN.t) + ' t</div></div>' +
+      (hasE ? '<div class="b-sc"><div class="k">No shift</div><div class="v">' + kfmt(shE.d) + '</div><div class="s">drums &middot; ' + tfmt(shE.t) + ' t</div></div>' : '') +
       '</div>');
 
     /* stoppages */
@@ -2215,6 +2246,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var s = String(v || '').toLowerCase();
     if (s.indexOf('night') >= 0 || s.indexOf('ليلي') >= 0) return 'Night';
     if (s.indexOf('morning') >= 0 || s.indexOf('نهاري') >= 0 || s.indexOf('day') >= 0) return 'Morning';
+    var t = s.replace(/\s+/g, '');
+    if (t === 'a' || t === 'a1' || t === 'a2') return 'Morning';
+    if (t === 'b' || t === 'b1' || t === 'b2') return 'Night';
     return String(v || '');
   }
   function windowFor(date, shift) {
