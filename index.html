@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="41">
+<meta name="dfr-build" content="42">
 
 <script>
 (function () {
@@ -1975,7 +1975,7 @@ Error generating stack: `+a.message+`
             cl,
           );
         }),
-        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 41" }),
+        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 42" }),
       ],
     });
   }
@@ -2261,6 +2261,8 @@ Error generating stack: `+a.message+`
       [shV, setShV] = (0, qt.useState)(0),
       shMiss = (0, qt.useRef)(!1),
       listT = (0, qt.useRef)(null),
+      editTargetRef = (0, qt.useRef)(null),
+      editSaveLockRef = (0, qt.useRef)(!1),
       s = (() => {
         let src = shL && typeof shL === "object" ? shL : c && typeof c === "object" ? c : null,
           m = {};
@@ -2370,7 +2372,7 @@ Error generating stack: `+a.message+`
           (setRoRec(q), E(""), g("form"));
           return;
         }
-        (l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(null), setRoRec(null), g("form"), E("Loaded."));
+        (editTargetRef.current = null, editSaveLockRef.current = !1, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(null), setRoRec(null), g("form"), E("Loaded."));
       },
       editRec = (q) => {
         let pt = q.savedAt,
@@ -2384,36 +2386,65 @@ Error generating stack: `+a.message+`
           (setRoRec(q), E(""), g("form"));
           return;
         }
-        (l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec({ deviceId: dvz || dv, docId: dcz || "", engineer: q.engineer || "", uid: q.uid || "" }), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
+        let currentUid = (window.__DFR_CLOUD && window.__DFR_CLOUD.uid && window.__DFR_CLOUD.uid()) || "";
+        let target = {
+          deviceId: dvz || dv,
+          sourceDeviceId: dvz || "",
+          docId: dcz || "",
+          engineer: q.engineer || "",
+          uid: Object.prototype.hasOwnProperty.call(q, "uid") ? q.uid : "",
+          savedAt: pt || "",
+          foreign: (!!dvz && dvz !== dv) || (!!q.uid && !!currentUid && q.uid !== currentUid),
+        };
+        (editTargetRef.current = target, editSaveLockRef.current = !1, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(target), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
       },
       backToList = () => {
         (setRoRec(null), g("history"));
       },
       N = () => {
-        if (!i.ready) return;
+        if (!i.ready || editSaveLockRef.current) return;
         let eD = edk || anc || new Date().toISOString(),
           aS = syncSec(a),
-          dvx = (window.__DFR_CLOUD && window.__DFR_CLOUD.deviceId()) || "";
-        if (edkRec && edkRec.deviceId && (edkRec.deviceId !== dvx || edkRec.docId) && window.__DFR_CLOUD) {
-          let rc = { ...aS, savedAt: eD, deviceId: edkRec.deviceId, engineer: edkRec.engineer || "", uid: edkRec.uid || aS.uid || "" },
-            rid = edkRec.docId || (rc.deviceId || "") + "_" + eD;
-          (E("Saving\u2026"),
-            window.__DFR_CLOUD
-              .save({ ...rc, docId: rid })
-              .then(() => {
-                E("Save done.");
-                var savedForSheet = { ...rc, docId: rid };
-                if (window.__DFR_SHEET_SYNC) window.__DFR_SHEET_SYNC.enqueue(savedForSheet);
-                window.__DFR_CLOUD.refresh();
-              })
-              .catch(() => E("No internet. The change was not saved.")),
-            setEdk(""),
-            setEdkRec(null));
+          dvx = (window.__DFR_CLOUD && window.__DFR_CLOUD.deviceId()) || "",
+          target = editTargetRef.current || edkRec;
+        if (target && (target.foreign || target.docId || (target.deviceId && target.deviceId !== dvx))) {
+          if (!target.docId || !window.__DFR_CLOUD || (target.foreign && !target.sourceDeviceId)) {
+            E("Could not update the original report. Nothing new was saved.");
+            return;
+          }
+          editTargetRef.current = target;
+          editSaveLockRef.current = !0;
+          let rc = {
+            ...aS,
+            savedAt: target.savedAt || eD,
+            deviceId: target.sourceDeviceId || target.deviceId || dvx,
+            engineer: target.engineer || "",
+            uid: target.uid,
+            docId: target.docId,
+          };
+          E("Saving…");
+          window.__DFR_CLOUD.save(rc)
+            .then(() => {
+              var savedForSheet = { ...rc };
+              if (window.__DFR_SHEET_SYNC) window.__DFR_SHEET_SYNC.enqueue(savedForSheet);
+              E("Save done.");
+              window.__DFR_CLOUD.refresh();
+              setEdk("");
+              setAnc("");
+              setEdkRec(null);
+              editTargetRef.current = null;
+            })
+            .catch(() => {
+              E("No internet. The change was not saved. Try again.");
+            })
+            .finally(() => {
+              editSaveLockRef.current = !1;
+            });
           return;
         }
         let ft = [{ ...aS, savedAt: eD, deviceId: dvx, engineer: engName || aS.engineer || "", uid: (window.__DFR_CLOUD && window.__DFR_CLOUD.uid && window.__DFR_CLOUD.uid()) || aS.uid || "" }, ...n.filter((It) => It.savedAt !== eD && !(It.date === aS.date && It.shift === aS.shift && It.line === aS.line))];
         for (; ft.length > 1 && JSON.stringify(ft).length > 14500;) ft = ft.slice(0, -1);
-        (u(ft), E("Save done."), setEdk(""), setEdkRec(null));
+        (u(ft), E("Save done."), setEdk(""), setAnc(""), setEdkRec(null), editTargetRef.current = null);
       },
       M = async () => {
         (x(!0), y(""));
@@ -2460,6 +2491,8 @@ Error generating stack: `+a.message+`
         x(!1);
       },
       Wt = () => {
+        editTargetRef.current = null;
+        editSaveLockRef.current = !1;
         setEdk("");
         setEdkRec(null);
         let q = vn(),
@@ -2478,7 +2511,7 @@ Error generating stack: `+a.message+`
           m("reset");
           return;
         }
-        (setEdk(""), setAnc(""), setEdkRec(null), l(vn()), m(""), E("Cleared."));
+        (editTargetRef.current = null, editSaveLockRef.current = !1, setEdk(""), setAnc(""), setEdkRec(null), l(vn()), m(""), E("Cleared."));
       };
     let setList = (k, items) => {
       let base = shL && typeof shL === "object" ? shL : s || {},
