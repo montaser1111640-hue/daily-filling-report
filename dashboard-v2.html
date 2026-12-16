@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261216T034000Z-85c79e52">
+<meta name="dfr-build" content="20261216T050000Z-9d3f21c6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -606,7 +606,7 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
 .mp .b-rank{align-items:start}
 .mp .b-rank .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}
 </style>
-</head>
+<style>.b-ptypes{display:flex;flex-direction:column;gap:4px;margin:7px 14px 14px;padding-inline-start:10px;border-inline-start:2px solid var(--ds-hairline);text-align:start;font-size:11.5px;line-height:1.5;color:var(--ds-ink-2)}.b-ptypes b{color:var(--ds-ink);font-weight:600}.b-ptypes .tl-miss{color:#a11}</style></head>
 <body class="tabbar-fixed">
 
 <div id="dashGate" style="position:fixed;inset:0;z-index:99999;background:#f2e9d8;color:#23281f;
@@ -869,6 +869,40 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
       var w = (u.weight !== null && u.weight > 0) ? ' ' + u.weight + (LANG === 'ar' ? ' \u0643\u062c\u0645' : ' kg') : '';
       return kfmt(u.drums) + ' ' + unitWord(u.kind, u.drums) + ' ' + esc(u.pags) + w + ' \u00b7 ' + tfmt(u.tons) + (LANG === 'ar' ? ' \u0637\u0646' : ' t');
     }).join(' \u00b7 ');
+  }
+  /* One line per package type under Performance: its own units, the speed it
+     ran at and its own performance. A type with no head time is named here
+     instead of being counted, so the figure never quietly drops it. */
+  function typeLabel(t) {
+    var ar = LANG === 'ar';
+    var w = (t.weight !== null && t.weight > 0) ? ' ' + t.weight + (ar ? ' \u0643\u062c\u0645' : ' kg') : '';
+    return esc(t.pags) + w;
+  }
+  function typeLines(o) {
+    if (!o.types || !o.types.length) return '';
+    var ar = LANG === 'ar';
+    var rows = o.types.filter(function (t) { return t.units > 0; }).map(function (t) {
+      var head = kfmt(t.units) + ' ' + unitWord(t.kind, t.units);
+      if (t.rate === null) {
+        return '<span class="tl-miss"><b>' + typeLabel(t) + '</b> \u00b7 ' + head + ' \u00b7 ' +
+          (ar ? '\u0645\u0641\u064a\u0634 \u0648\u0642\u062a \u0631\u0623\u0633\u060c \u0645\u0634 \u062f\u0627\u062e\u0644\u0629 \u0641\u064a \u0627\u0644\u0623\u062f\u0627\u0621'
+            : 'no head time, left out of performance') + '</span>';
+      }
+      var out = '<span><b>' + typeLabel(t) + '</b> \u00b7 ' + head + ' \u00b7 ' + Math.round(t.rate) +
+        (ar ? '/\u0633\u0627\u0639\u0629' : '/h') + ' \u00b7 ' + (ar ? '\u0623\u062f\u0627\u0621 ' : 'performance ') + pct(t.perf);
+      if (t.missing > 0) out += ' \u00b7 ' + kfmt(t.missing) + (ar ? ' \u0645\u0646 \u063a\u064a\u0631 \u0648\u0642\u062a \u0631\u0623\u0633' : ' with no head time');
+      return out + '</span>';
+    }).join('');
+    return '<div class="b-ptypes">' + rows + '</div>';
+  }
+  /* the hero line counts each package type on its own, never one total */
+  function typeSummary(o) {
+    if (!o.types || !o.types.length) return '';
+    return o.types.filter(function (t) { return t.units > 0; }).map(function (t) { return kfmt(t.units) + ' ' + unitWord(t.kind, t.units); }).join(' \u00b7 ');
+  }
+  function missNames(o) {
+    var ar = LANG === 'ar';
+    return (o.missTypes || []).map(function (t) { return typeLabel(t); }).join(ar ? '\u060c ' : ', ');
   }
   function rTons(r) { return prods(r).reduce(function (s, p) { return s + tonsOf(p); }, 0); }
   /* the drum lines only: bags, boxes and pails are counted on their own line
@@ -1812,10 +1846,17 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
   // stays 1 for that. Set it to 2 only if the heads ever fill at the same time.
   // A head time is minutes and seconds, like 4:35, but the field is often typed
   // with a dot instead of the colon (4.35), so both separators are read the same
-  // way. A cycle under a minute or over half an hour per drum is not a real
-  // reading, so it is refused instead of becoming a nonsense speed.
-  var HEAD_MIN_SECS = 60, HEAD_MAX_SECS = 1800;
-  function headSecs(r) {
+  // way. The cycle guard belongs to the drums: a drum under a minute or over
+  // half an hour is a misread, so it is refused instead of becoming a nonsense
+  // speed. Bags, boxes and pails fill far faster, so they only carry an absolute
+  // sanity floor that still refuses a zero or an impossible value.
+  var HEAD_MIN_SECS = 60, HEAD_MIN_ABS = 2, HEAD_MAX_SECS = 1800;
+  /* One row carries its own head times (the app keeps them per product row).
+     A row with none, or with a cycle the guard refuses, falls back to the
+     report-level pair that older reports carry; a row with neither is left out
+     of the ideal time and named on the card, never given another type's rate. */
+  function rowHead(p, r) {
+    var floor = unitKind(p) === 'drum' ? HEAD_MIN_SECS : HEAD_MIN_ABS;
     function sec(v) {
       var t = String(v == null ? '' : v).trim();
       if (!t) return null;
@@ -1824,22 +1865,17 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       m = /^(\d+(?:\.\d+)?)$/.exec(t);
       return m ? parseFloat(m[1]) : null;
     }
-    var vals = [sec(r.head1), sec(r.head2)].filter(function (x) { return x !== null && x > 0; });
-    if (!vals.length) return null;
-    var avg = vals.reduce(function (s, x) { return s + x; }, 0) / vals.length;
-    return (avg >= HEAD_MIN_SECS && avg <= HEAD_MAX_SECS) ? avg : null;
-  }
-  // true only when the report carries a head value the check above refused
-  function headUnreadable(r) {
-    var a = String(r.head1 == null ? '' : r.head1).trim(), b = String(r.head2 == null ? '' : r.head2).trim();
-    if (!a && !b) return false;
-    return headSecs(r) === null;
-  }
-  function rateOf(r) {
-    var s = headSecs(r);
-    if (!s) return null;
-    var rate = (3600 / s) * OEE.headParallel;
-    return rate > 0 ? rate : null;
+    function avg(a, b) {
+      var vals = [sec(a), sec(b)].filter(function (x) { return x !== null && x > 0; });
+      if (!vals.length) return null;
+      var m = vals.reduce(function (s, x) { return s + x; }, 0) / vals.length;
+      return (m >= floor && m <= HEAD_MAX_SECS) ? m : null;
+    }
+    var own = avg(p && p.head1, p && p.head2);
+    if (own !== null) return { secs: own, src: 'row' };
+    var rep = avg(r && r.head1, r && r.head2);
+    if (rep !== null) return { secs: rep, src: 'report' };
+    return { secs: null, src: 'none' };
   }
   function hmToMin(v) {
     var m = /^(\d{1,2}):(\d{2})/.exec(String(v == null ? '' : v).trim());
@@ -1860,7 +1896,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var drumDrums = a.drumsD || 0;
     var down = a.stops.reduce(function (s, x) { return s + x.mins; }, 0);
     var pl = { night: 0, morning: 0, custom: 0, other: 0 }, planned = 0;
-    var plWin = { n: 0, mins: 0 }, seen = {};
+    var plWin = { n: 0, mins: 0 }, seen = {}, pairPlanned = {};
     recs.forEach(function (r) {
       /* one planned window per date+shift: two reports for the same shift on
          two lines are the same 13 or 11 hours, not double. */
@@ -1868,9 +1904,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       if (seen[key]) return;
       seen[key] = 1;
       var wm = windowFor(r.date, r.shift);
-      if (wm) { planned += wm; plWin.n++; plWin.mins += wm; return; }
+      if (wm) { planned += wm; pairPlanned[key] = wm; plWin.n++; plWin.mins += wm; return; }
       var L = shiftLen(r);
-      planned += L;
+      planned += L; pairPlanned[key] = L;
       var explicit = hmToMin(r.shiftStart || r.startTime || r.from) !== null && hmToMin(r.shiftEnd || r.endTime || r.to) !== null;
       if (explicit) pl.custom++;
       else if (L === OEE.shiftLen.Night) pl.night++;
@@ -1882,14 +1918,48 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     shifts = shiftPairs || recs.length;
     var avail = planned ? Math.max(0, Math.min(1, (planned - down) / planned)) : null;
     var run = planned !== null ? Math.max(0, planned - down) : null;
-    var ideal = 0, headRows = 0, defRows = 0, badRows = 0, rateSum = 0;
-    recs.forEach(function (r) {
-      var hr = rateOf(r), rate = hr || OEE.stdPerHour;
-      if (hr) headRows++; else { defRows++; if (headUnreadable(r)) badRows++; }
-      rateSum += rate;
-      prods(r).forEach(function (p) { if (!isDrum(p)) return; ideal += (drumsOf(p) / rate) * 60; });
+    /* Performance is worked out per package type, each type from the head
+       times on its own rows, and the types are never added together: a drum
+       and a bag are different units. A type is measured against the running
+       time of the shifts it ran in; the overall figure is every type's ideal
+       time over the running time of the period, so a mixed day still gets one
+       honest number. */
+    var pairRun = {};
+    Object.keys(pairPlanned).forEach(function (k) { pairRun[k] = pairPlanned[k]; });
+    a.stops.forEach(function (s) {
+      var k = String(s.date || '') + '|' + shiftKey(s.shift);
+      if (k in pairRun) pairRun[k] = Math.max(0, pairRun[k] - s.mins);
     });
-    var rateAvg = recs.length ? rateSum / recs.length : null;
+    var types = [], typeMap = {};
+    recs.forEach(function (r) {
+      var pk = String(r.date || '') + '|' + shiftKey(r.shift);
+      prods(r).forEach(function (p) {
+        var k = unitKey(p), t = typeMap[k];
+        if (!t) {
+          t = typeMap[k] = { key: k, pags: String(p.pags == null ? '' : p.pags).trim() || '-', weight: num(p.weight), kind: unitKind(p),
+            units: 0, rated: 0, ideal: 0, missing: 0, rows: 0, srcRow: 0, srcReport: 0, pairs: {} };
+          types.push(t);
+        }
+        var u = drumsOf(p);
+        t.rows++; t.units += u;
+        var hd = rowHead(p, r);
+        if (hd.secs === null) { t.missing += u; return; }
+        if (hd.src === 'row') t.srcRow++; else t.srcReport++;
+        t.rated += u;
+        t.ideal += (u / ((3600 / hd.secs) * OEE.headParallel)) * 60;
+        t.pairs[pk] = 1;
+      });
+    });
+    var ideal = 0, missTypes = [];
+    types.forEach(function (t) {
+      t.rate = (t.ideal > 0 && t.rated > 0) ? t.rated / (t.ideal / 60) : null;
+      var trun = 0;
+      Object.keys(t.pairs).forEach(function (k) { trun += (pairRun[k] || 0); });
+      t.run = trun;
+      t.perf = (t.rate !== null && trun > 0) ? Math.min(1, t.ideal / trun) : null;
+      if (t.rate === null) { if (t.units > 0) missTypes.push(t); return; }
+      ideal += t.ideal;
+    });
     var perf = (run && ideal) ? ideal / run : null;
     if (perf !== null) perf = Math.min(1, perf);
     var rows = 0, known = 0, rej = 0;
@@ -1906,7 +1976,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var q = (rows && known === rows && drumDrums) ? Math.max(0, Math.min(1, (drumDrums - rej) / drumDrums)) : null;
     var oee = (avail !== null && perf !== null && q !== null) ? avail * perf * q : null;
     return { a: a, units: units, otherU: otherU, drumDrums: drumDrums, shifts: shifts, down: down, planned: planned, pl: pl, plWin: plWin, run: run, avail: avail, perf: perf,
-      ideal: ideal, headRows: headRows, defRows: defRows, badRows: badRows, rateAvg: rateAvg,
+      ideal: ideal, types: types, missTypes: missTypes,
       q: q, rej: rej, rows: rows, known: known, oee: oee, rejSrc: rejSrc, rejN: rejN };
   }
 
@@ -1956,8 +2026,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return '<div class="obars">' + bars + '</div><div class="b-x trend-x">' + labs + '</div>';
   }
 
-  var BRIEF_AR = { title: "إزاي الصفحة بتحسب OEE — Overall Equipment Effectiveness", sub: 'القواعد زي ما الكود بيطبقها فعلاً', sum: 'اضغط تشوف الحساب بالتفصيل', body: '<h3>وقت التشغيل (Running time)</h3><ul><li><b>الوقت المخطط</b> = مجموع طول وردية كل تقرير في الفترة. طول الوردية بيتحدد من نوعها: <b>ليلية من 7 مساءً لـ 8 صباحًا = 13 ساعة</b>، <b>نهارية من 8 صباحًا لـ 7 مساءً = 11 ساعة</b>. لو التقرير فيه أوقات بداية ونهاية مكتوبة، الصفحة بتستخدم الأوقات دي بدل الثابت، وبترجع لنوع الوردية لو الأوقات مش موجودة. الوقت المخطط المستخدم بيتكتب تحت العوامل التلاتة عشان تراجعه.</li><li><b>أوقات الإنتاج اللي بتكتبها بنفسك</b>: لو كتبت بداية ونهاية الإنتاج لتاريخ ووردية معينة، الوقت المخطط للوردية دي يبقى اللي انت كتبته بدل طول الوردية الكامل، وبيظهر في سطر الوقت المخطط إنه منك.</li><li><b>وقت التوقف</b> = مجموع دقائق كل الوقفات المسجلة في التقارير، + أي عطل بتضيفه بإيدك من تاب الأعطال. الوقفات المتداخلة بتتجمع عادي، مش بتتدمج.</li><li><b>وقت التشغيل</b> = (الوقت المخطط − وقت التوقف) ÷ الوقت المخطط. لو الناتج سالب بيتحسب صفر.</li></ul><h3>الأداء (Performance)</h3><ul><li><b>وقت الرأس</b> بيتكتب دقايق:ثواني زي 4:35، والصفحة بتقبل النقطتين أو النقطة (4:35 و4.35 زي بعض). <b>السرعة القياسية</b> = 3600 ÷ متوسط (وقت الرأس 1 ووقت الرأس 2) بالثواني. الرأسين بيشتغلوا بالتناوب: رأس 1 بيعبي برميل، وبعده رأس 2 بيعبي اللي بعده، فالدورة برميل واحد ووقتها متوسط الرأسين — مفيش مضاعفة.</li><li><b>الوقت المثالي</b> = لكل صف منتج (براميل الصف ÷ سرعته) بالدقايق، ومجموعهم على الفترة.</li><li><b>الأداء</b> = الوقت المثالي ÷ وقت التشغيل الفعلي، وبحد أقصى 100%.</li><li>لو التقرير مفيهوش وقت رأس أو كان صفر، الصفحة بتستخدم 14 برميل في الساعة كسرعة افتراضية، وبتقول في السطر إن الرقم افتراضي. ولو الدورة طلعت أقل من دقيقة أو أكتر من 30 دقيقة للبرميل، وقت الرأس بيتعتبر مش مقروء، والصفحة بترجع للـ14 وبتقول كده في نفس السطر بدل ما تطلع سرعة مستحيلة.</li></ul><h3>الجودة (Quality)</h3><ul><li><b>الجودة</b> = (البراميل − البراميل المرفوضة) ÷ البراميل.</li><li>رقم البراميل المرفوضة <b>بتكتبه انت</b> في تاب OEE، لأنه من قسم الجودة مش من تقرير الإنتاج. بتحدد التاريخ <b>والوردية</b> (ليلي أو نهاري)، وكل رقم بيتحسب على الفترة والوردية اللي مختارها فوق: لو الفلتر على ليلي بياخد أرقام ليلي بس، ولو على الكل بياخد الاتنين. الأرقام القديمة اللي اتكتبت من غير وردية بتتحسب بس لما الفلتر على «الكل»، ومش بتتقسم على ورديات.</li><li>لو مفيش رقم مكتوب بإيدك للفترة، الصفحة بتدور على أي رقم مرفوضات جوه التقارير نفسها. ولو ملقيتش، الجودة تظهر «—» وOEE يظهر «—» بدل التخمين.</li><li>الرقم اللي بتكتبه بيظهر في خانته بعلامة <b>يدوي</b>، وفي سطر الجودة جنبه «من عندك»، عشان تفرقه عن أي رقم جاي من التقارير.</li></ul><h3>OEE</h3><ul><li>OEE = وقت التشغيل × الأداء × الجودة. لو أي عامل مش متاح، الرقم كله يظهر «—» بدل ما نخمّنه.</li></ul><h3>حاجات ثابتة في الكود دلوقتي</h3><ul><li>السرعة القياسية بتتجي من وقت الرأس في كل تقرير (متوسط الرأسين)، ومش ثابتة 14 لكل المنتجات. الـ14 بقت افتراضي بس لما مفيش وقت رأس.</li><li>طول الوردية بيتحدد من نوع الوردية نفسها (13 ساعة ليلي، 11 ساعة نهاري)، ومش ثابت 12 ساعة. لو نوع الوردية مش معروف، بيتحسب 12 ساعة (720 دقيقة).</li><li>«عدد الورديات» اللي بيظهر في الشاشة هو عدد التقارير، مش عدد الورديات الحقيقي. تقريرين ليلي في نفس اليوم = 26 ساعة مخططة.</li></ul><h3>يعني إيه OEE وليه يهم؟</h3><p>OEE هو نسبة اللي أنتجه الخط فعلاً من أقصى حاجة ممكنة، لو كان شغال طول الوقت وبأقصى سرعة ومن غير أي عيب.</p><p>بيجمع تلات حاجات: هل الخط شغال (وقت التشغيل)، هل بيجري بالسرعة المطلوبة (الأداء)، وهل المنتج طالع سليم (الجودة).</p><p>لما الرقم ينزل، بيوريك المشكلة فين بالظبط: وقفات كتير، ولا سرعة أقل من المطلوب، ولا عيوب. وبكده تعرف تحسّن إيه الأول بدل ما تخمّن.</p>' };
-  var BRIEF_EN = { title: 'How this page works out OEE — Overall Equipment Effectiveness', sub: 'The rules exactly as the code applies them', sum: 'Tap to see the full calculation', body: '<h3>Running time</h3><ul><li><b>Planned time</b> = the length of the shift on each report, added up. Shift length comes from the shift type: <b>Night, 7pm to 8am = 13 hours</b>, <b>Morning, 8am to 7pm = 11 hours</b>. If a report carries its own start and end times, those are used instead, and the shift type is the fallback when they are missing. The planned time used is printed under the three factors so you can check it.</li><li><b>Production times you type</b>: when you enter a start and an end for a date and shift, the planned time for that shift becomes what you typed instead of the full shift length, and the planned-time line says it came from you.</li><li><b>Downtime</b> = the minutes of every stop recorded in the reports, plus any breakdown you add by hand from the Breakdowns tab. Overlapping stops are added, not merged.</li><li><b>Running time</b> = (planned &minus; downtime) &divide; planned, never below zero.</li></ul><h3>Performance</h3><ul><li><b>Head time</b> is typed minutes:seconds, like 4:35, and the page accepts a colon or a dot (4:35 and 4.35 are the same). <b>Standard speed</b> = 3600 &divide; the average of Time head 1 and Time head 2, in seconds. The two heads alternate: head 1 fills one drum, head 2 fills the next, so one drum per cycle and the cycle is the average of the two. No doubling.</li><li><b>Ideal time</b> = for each product row, its drums &divide; its rate, in minutes, added up over the period.</li><li><b>Performance</b> = ideal time &divide; actual running time, capped at 100%.</li><li>If a report carries no head time, or zero, the page falls back to 14 drums an hour and the line says the rate is the default. If the cycle works out under a minute or over half an hour per drum, the head time is treated as unreadable: the page uses the 14 fallback and says so on the same line instead of showing an impossible speed.</li></ul><h3>Quality</h3><ul><li><b>Quality</b> = (drums &minus; rejected drums) &divide; drums.</li><li><b>You type the rejected-drums number</b> on this tab, because it belongs to the quality department, not to the production report. Pick the date and the shift (night or morning), and each entry counts for the period and shift selected above. Older entries with no shift count only when the shift filter is All, and are never split between shifts.</li><li>If you have not entered one for the period, the page looks for any rejected number inside the reports themselves. If there is none, quality shows &mdash; and OEE with it, rather than a guess.</li><li>What you type carries a <b>manual</b> badge and the quality line says &ldquo;added by you&rdquo;, so it is never confused with a report figure.</li></ul><h3>OEE</h3><ul><li>OEE = running time &times; performance &times; quality. If any factor cannot be worked out, the whole figure shows &mdash; rather than a guess.</li></ul><h3>Fixed in the code today</h3><ul><li>Standard speed comes from the head times on each report (the average of the two), not a fixed 14 for every product. 14 is only the fallback when there is no head time.</li><li>Shift length follows the shift itself: 13 hours for a night shift, 11 hours for a morning shift, not a fixed 12. A report with no recognisable shift type falls back to 12 hours (720 minutes).</li><li>The &ldquo;shifts&rdquo; count on screen is the number of reports, not the number of real shifts. Two night reports on one day plan 26 hours.</li></ul><h3>What OEE means and why it matters</h3><p>OEE is how much the line actually made, against the most it could make if it ran all the time, at full speed, with no defects.</p><p>It brings three things together: is the line running, is it running at the right speed, is the product good.</p><p>When the number drops it shows you where the loss is, so you fix the right thing first instead of guessing.</p>' };
+  var BRIEF_AR = { title: "إزاي الصفحة بتحسب OEE — Overall Equipment Effectiveness", sub: 'القواعد زي ما الكود بيطبقها فعلاً', sum: 'اضغط تشوف الحساب بالتفصيل', body: '<h3>وقت التشغيل (Running time)</h3><ul><li><b>الوقت المخطط</b> = مجموع طول وردية كل تقرير في الفترة. طول الوردية بيتحدد من نوعها: <b>ليلية من 7 مساءً لـ 8 صباحًا = 13 ساعة</b>، <b>نهارية من 8 صباحًا لـ 7 مساءً = 11 ساعة</b>. لو التقرير فيه أوقات بداية ونهاية مكتوبة، الصفحة بتستخدم الأوقات دي بدل الثابت، وبترجع لنوع الوردية لو الأوقات مش موجودة. الوقت المخطط المستخدم بيتكتب تحت العوامل التلاتة عشان تراجعه.</li><li><b>أوقات الإنتاج اللي بتكتبها بنفسك</b>: لو كتبت بداية ونهاية الإنتاج لتاريخ ووردية معينة، الوقت المخطط للوردية دي يبقى اللي انت كتبته بدل طول الوردية الكامل، وبيظهر في سطر الوقت المخطط إنه منك.</li><li><b>وقت التوقف</b> = مجموع دقائق كل الوقفات المسجلة في التقارير، + أي عطل بتضيفه بإيدك من تاب الأعطال. الوقفات المتداخلة بتتجمع عادي، مش بتتدمج.</li><li><b>وقت التشغيل</b> = (الوقت المخطط − وقت التوقف) ÷ الوقت المخطط. لو الناتج سالب بيتحسب صفر.</li></ul><h3>الأداء (Performance)</h3><ul><li><b>وقت الرأس بقى لكل صف منتج</b>: كل صف في التقرير ليه وقته هو (3:10 و 3:20 مثلًا)، بيتكتب دقايق:ثواني، والصفحة بتقبل النقطتين أو النقطة (4:35 و 4.35 زي بعض). <b>السرعة</b> = 3600 ÷ متوسط الرأسين بالثواني: رأس 1 بيعبي وحدة، وبعده رأس 2 بيعبي اللي بعدها، فالدورة وحدة واحدة ووقتها متوسط الرأسين — مفيش مضاعفة.</li><li><b>الوقت المثالي للصف</b> = عدد وحداته ÷ سرعته، بالدقايق.</li><li><b>الأداء لكل نوع تغليف</b> = الوقت المثالي بتاع النوع ده ÷ وقت تشغيل الورديات اللي اشتغل فيها.</li><li><b>الأداء الكلي</b> = مجموع الوقت المثالي لكل الأنواع ÷ وقت تشغيل الفترة، عشان اليوم اللي فيه براميل وأكياس يطلع برقم واحد صادق.</li><li><b>الأنواع مش بتتجمع</b>: البراميل والأكياس والكراتين كل نوع بيتعرض لوحده بعدد وحداته وسرعته وأدائه، ومفيش تحويل من نوع لنوع.</li><li><b>صف من غير وقت رأس</b> بياخد وقت الرأس اللي على مستوى التقرير (التقارير القديمة اللي اتحفظت قبل ما الصفوف يبقى فيها أوقات). ولو مفيش لا في الصف ولا في التقرير، النوع بيتشال من الوقت المثالي وبيتسمى تحت الأداء، ومش بياخد سرعة نوع تاني.</li><li><b>حارس الدورة على البراميل بس</b>: وقت رأس برميل بيطلع منه دورة أقل من دقيقة أو أكتر من 30 دقيقة بيتعامل كأنه مش موجود (بيرجع لوقت التقرير، وبعدها بيتشال ويتسمى). الأكياس والكراتين والبستلات بتتحسب من وقت رأسها مهما كان قصير، وفيه حد أدنى بسيط (2 ثانية للوحدة) بيرفض الصفر أو الرقم المستحيل.</li><li><b>الأداء</b> بيتحسب على الوقت المثالي، وبحد أقصى 100%.</li></ul></ul><h3>الجودة (Quality)</h3><ul><li><b>الجودة</b> = (البراميل − البراميل المرفوضة) ÷ البراميل.</li><li>رقم البراميل المرفوضة <b>بتكتبه انت</b> في تاب OEE، لأنه من قسم الجودة مش من تقرير الإنتاج. بتحدد التاريخ <b>والوردية</b> (ليلي أو نهاري)، وكل رقم بيتحسب على الفترة والوردية اللي مختارها فوق: لو الفلتر على ليلي بياخد أرقام ليلي بس، ولو على الكل بياخد الاتنين. الأرقام القديمة اللي اتكتبت من غير وردية بتتحسب بس لما الفلتر على «الكل»، ومش بتتقسم على ورديات.</li><li>لو مفيش رقم مكتوب بإيدك للفترة، الصفحة بتدور على أي رقم مرفوضات جوه التقارير نفسها. ولو ملقيتش، الجودة تظهر «—» وOEE يظهر «—» بدل التخمين.</li><li>الرقم اللي بتكتبه بيظهر في خانته بعلامة <b>يدوي</b>، وفي سطر الجودة جنبه «من عندك»، عشان تفرقه عن أي رقم جاي من التقارير.</li><li><b>الجودة لسه على البراميل بس</b>: الرقم اللي بتكتبه براميل مرفوضة، فلو اليوم فيه أكياس أو كراتين بس ومفيش براميل، الجودة وOEE يطلعوا «—».</li></ul><h3>OEE</h3><ul><li>OEE = وقت التشغيل × الأداء × الجودة. لو أي عامل مش متاح، الرقم كله يظهر «—» بدل ما نخمّنه.</li></ul><h3>حاجات ثابتة في الكود دلوقتي</h3><ul><li>مفيش سرعة افتراضية 14 خلاص: أي نوع من غير وقت رأس بيتشال من الحساب وبيتسمى، ومش بياخد رقم من نوع تاني.</li><li>طول الوردية بيتحدد من نوع الوردية نفسها (13 ساعة ليلي، 11 ساعة نهاري)، ومش ثابت 12 ساعة. لو نوع الوردية مش معروف، بيتحسب 12 ساعة (720 دقيقة).</li><li>«عدد الورديات» اللي بيظهر في الشاشة هو عدد التقارير، مش عدد الورديات الحقيقي. تقريرين ليلي في نفس اليوم = 26 ساعة مخططة.</li></ul><h3>يعني إيه OEE وليه يهم؟</h3><p>OEE هو نسبة اللي أنتجه الخط فعلاً من أقصى حاجة ممكنة، لو كان شغال طول الوقت وبأقصى سرعة ومن غير أي عيب.</p><p>بيجمع تلات حاجات: هل الخط شغال (وقت التشغيل)، هل بيجري بالسرعة المطلوبة (الأداء)، وهل المنتج طالع سليم (الجودة).</p><p>لما الرقم ينزل، بيوريك المشكلة فين بالظبط: وقفات كتير، ولا سرعة أقل من المطلوب، ولا عيوب. وبكده تعرف تحسّن إيه الأول بدل ما تخمّن.</p>' };
+  var BRIEF_EN = { title: 'How this page works out OEE — Overall Equipment Effectiveness', sub: 'The rules exactly as the code applies them', sum: 'Tap to see the full calculation', body: '<h3>Running time</h3><ul><li><b>Planned time</b> = the length of the shift on each report, added up. Shift length comes from the shift type: <b>Night, 7pm to 8am = 13 hours</b>, <b>Morning, 8am to 7pm = 11 hours</b>. If a report carries its own start and end times, those are used instead, and the shift type is the fallback when they are missing. The planned time used is printed under the three factors so you can check it.</li><li><b>Production times you type</b>: when you enter a start and an end for a date and shift, the planned time for that shift becomes what you typed instead of the full shift length, and the planned-time line says it came from you.</li><li><b>Downtime</b> = the minutes of every stop recorded in the reports, plus any breakdown you add by hand from the Breakdowns tab. Overlapping stops are added, not merged.</li><li><b>Running time</b> = (planned &minus; downtime) &divide; planned, never below zero.</li></ul><h3>Performance</h3><ul><li><b>Head time is per product row now</b>: each row in the report carries its own two head times (3:10 and 3:20, say), typed minutes:seconds, and the page takes a colon or a dot (4:35 and 4.35 are the same). <b>Speed</b> = 3600 &divide; the average of the two heads, in seconds: head 1 fills one unit and head 2 fills the next, so one unit per cycle and the cycle is the average. No doubling.</li><li><b>A row&rsquo;s ideal time</b> = its units &divide; its speed, in minutes.</li><li><b>Performance for a package type</b> = that type&rsquo;s ideal time &divide; the running time of the shifts it ran in.</li><li><b>Overall performance</b> = every type&rsquo;s ideal time &divide; the running time of the period, so a day with drums and bags still gives one honest figure.</li><li><b>Types are never added together</b>: drums, bags and boxes each get their own line with their own units, speed and performance, and nothing is converted between them.</li><li><b>A row with no head time</b> uses the report-level pair that older reports carry. With neither, the type is left out of the ideal time and named under Performance; it never borrows another type&rsquo;s rate.</li><li><b>The cycle guard belongs to drums</b>: a drum cycle under a minute or over 30 minutes is treated as no reading (it falls back to the report pair, then to being named). Bags, boxes and pails are rated from their own head times however short the cycle is; only an absolute floor (2 seconds a unit) refuses a zero or an impossible value.</li><li><b>Performance</b> is ideal time over running time, capped at 100%.</li></ul></ul><h3>Quality</h3><ul><li><b>Quality</b> = (drums &minus; rejected drums) &divide; drums.</li><li><b>You type the rejected-drums number</b> on this tab, because it belongs to the quality department, not to the production report. Pick the date and the shift (night or morning), and each entry counts for the period and shift selected above. Older entries with no shift count only when the shift filter is All, and are never split between shifts.</li><li>If you have not entered one for the period, the page looks for any rejected number inside the reports themselves. If there is none, quality shows &mdash; and OEE with it, rather than a guess.</li><li>What you type carries a <b>manual</b> badge and the quality line says &ldquo;added by you&rdquo;, so it is never confused with a report figure.</li><li><b>Quality still counts drums only</b>: the number you type is rejected drums, so a day with only bags or boxes and no drums shows quality and OEE as &mdash;.</li></ul><h3>OEE</h3><ul><li>OEE = running time &times; performance &times; quality. If any factor cannot be worked out, the whole figure shows &mdash; rather than a guess.</li></ul><h3>Fixed in the code today</h3><ul><li>There is no default 14 any more: a type with no head time is left out of the figure and named, never given another type&rsquo;s rate.</li><li>Shift length follows the shift itself: 13 hours for a night shift, 11 hours for a morning shift, not a fixed 12. A report with no recognisable shift type falls back to 12 hours (720 minutes).</li><li>The &ldquo;shifts&rdquo; count on screen is the number of reports, not the number of real shifts. Two night reports on one day plan 26 hours.</li></ul><h3>What OEE means and why it matters</h3><p>OEE is how much the line actually made, against the most it could make if it ran all the time, at full speed, with no defects.</p><p>It brings three things together: is the line running, is it running at the right speed, is the product good.</p><p>When the number drops it shows you where the loss is, so you fix the right thing first instead of guessing.</p>' };
   function oeeBrief() {
     var b = (LANG === 'ar') ? BRIEF_AR : BRIEF_EN;
     return card(b.title, b.sub,
@@ -2018,7 +2088,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var need = [];
     if (o.q === null && !rejectsInPeriod().n) need.push(['Rejected drums', 'The quality department owns this figure. Type it on this tab and quality works.']);
     if (!OEE.shiftMins) need.push(['Shift length', 'How many hours one shift is meant to run. Nothing in the report records it.']);
-    if (!OEE.stdPerHour) need.push(['Standard speed', 'How many drums the line should make per running hour, for this product.']);
+    if (o.perf === null) need.push(['Head time', 'No product row in this period carries a head time, so performance cannot be worked out.']);
     if (o.q === null && rejectsInPeriod().n) need.push(['Rejected drums', (o.rows - o.known) + ' of ' + o.rows + ' product rows in this period carry no rejected-drums number.']);
 
     var big = o.oee === null
@@ -2030,7 +2100,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var h = '<section class="b-hero"><div class="eyebrow">' + 'OEE — Overall Equipment Effectiveness · ' + periodLabel(state.period) + '</div>' +
       big +
       '<p class="note">' + o.shifts + ' shift' + (o.shifts === 1 ? '' : 's') + ' with a report \u00b7 ' +
-      kfmt(o.a.drums) + ' drums \u00b7 ' + hhmm(o.down) + ' stopped</p></section>';
+      (typeSummary(o) || kfmt(o.drumDrums) + ' drums') + ' \u00b7 ' + hhmm(o.down) + ' stopped</p></section>';
 
 
 
@@ -2044,13 +2114,16 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         (LANG === 'ar' ? durAr(o.run) + ' من ' + durAr(o.planned) : hhmm(o.run) + ' of ' + hhmm(o.planned))) +
       factorRow('P', 'Performance', o.perf,
         o.perf === null
-          ? 'Standard speed is not set, so there is nothing to measure the drums against.'
+          ? (LANG === 'ar'
+            ? 'مفيش وقت رأس في الفترة دي، فمفيش سرعة نقيس بيها.'
+            : 'No head time in this period, so there is no speed to measure against.')
           : (LANG === 'ar'
-            ? kfmt(o.drumDrums) + ' برميل في ' + hhmmL(o.run) + ' تشغيل · السرعة ' + Math.round(o.rateAvg) + ' برميل في الساعة' + (o.badRows ? ' (افتراضية 14، وقت الرأس مش مقروء في ' + o.badRows + ' ' + pl(o.badRows, 'تقرير', 'تقريرين', 'تقارير', 'تقرير') + ')' : (o.headRows ? ' (من وقت الرأس)' : ' (افتراضية 14، مفيش وقت رأس مسجل)')) + (o.perf >= 1 ? ' · بحد أقصى 100%' : '') + (o.otherU.length ? ' · برّه المعدل: ' + otherLine(o) : '')
-            : kfmt(o.drumDrums) + ' drums in ' + hhmm(o.run) + ' running · ' + Math.round(o.rateAvg) + ' drums an hour' + (o.badRows ? ' (default 14, head time unreadable in ' + o.badRows + ' report' + (o.badRows === 1 ? '' : 's') + ')' : (o.headRows ? ' (from the head time)' : ' (default 14, no head time recorded)')) + (o.perf >= 1 ? ' · capped at 100%' : '') + (o.otherU.length ? ' · not in the rate: ' + otherLine(o) : '')),
+            ? 'من ' + hhmmL(o.run) + ' تشغيل' + (o.perf >= 1 ? ' · بحد أقصى 100%' : '')
+            : 'of ' + hhmm(o.run) + ' running' + (o.perf >= 1 ? ' · capped at 100%' : '')),
         (LANG === 'ar'
-          ? kfmt(o.drumDrums) + ' برميل · الوقت المثالي ' + hhmmL(o.ideal)
-          : kfmt(o.drumDrums) + ' drums · ideal ' + hhmm(o.ideal)), o.defRows > 0) +
+          ? 'الوقت المثالي ' + hhmmL(o.ideal)
+          : 'ideal ' + hhmm(o.ideal)), o.missTypes.length > 0) +
+      typeLines(o) +
       factorRow('Q', 'Quality', o.q,
         o.q === null
           ? (o.rows - o.known) + ' of ' + o.rows + ' product rows have no rejected-drums number.'
@@ -2091,10 +2164,10 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' +
         (LANG === 'ar'
           ? (weak[0] === 'Running time' ? hhmmL(o.down) + ' توقف على ' + o.shifts + ' ' + pl(o.shifts, 'وردية', 'ورديتين', 'ورديات', 'وردية') + ' هو أكبر حاجة بتنزل بالرقم.'
-            : weak[0] === 'Performance' ? (o.badRows ? 'الخط جري أبطأ من السرعة الافتراضية، ووقت الرأس في ' + o.badRows + ' ' + pl(o.badRows, 'تقرير', 'تقريرين', 'تقارير', 'تقرير') + ' مش مقروء.' : 'الخط جري أبطأ من السرعة القياسية للمنتج.')
+            : weak[0] === 'Performance' ? ('الخط جري أبطأ من سرعة الأنواع اللي شغالة.' + (o.missTypes.length ? ' وناقص من الحساب: ' + missNames(o) + ' (مفيش وقت رأس).' : ''))
               : kfmt(o.rej) + ' برميل اترفضوا.')
           : (weak[0] === 'Running time' ? hhmm(o.down) + ' stopped across ' + o.shifts + ' shift' + (o.shifts === 1 ? '' : 's') + ' is what costs the most.'
-            : weak[0] === 'Performance' ? (o.badRows ? 'The line ran slower than the default speed, and the head time in ' + o.badRows + ' report' + (o.badRows === 1 ? ' is' : 's are') + ' unreadable.' : 'The line ran slower than the standard speed for this product.')
+            : weak[0] === 'Performance' ? ('The line ran slower than the speed of the types it ran.' + (o.missTypes.length ? ' Left out for want of a head time: ' + missNames(o) + '.' : ''))
               : kfmt(o.rej) + ' drums were rejected.')) +
         '</span></span><span class="meta">' + pct(weak[1]) + '</span></div></div>');
     }
