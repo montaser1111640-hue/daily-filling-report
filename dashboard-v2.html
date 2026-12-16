@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261216T050000Z-9d3f21c6">
+<meta name="dfr-build" content="20261216T053000Z-7e5b90d4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -606,7 +606,7 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
 .mp .b-rank{align-items:start}
 .mp .b-rank .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}
 </style>
-<style>.b-ptypes{display:flex;flex-direction:column;gap:4px;margin:7px 14px 14px;padding-inline-start:10px;border-inline-start:2px solid var(--ds-hairline);text-align:start;font-size:11.5px;line-height:1.5;color:var(--ds-ink-2)}.b-ptypes b{color:var(--ds-ink);font-weight:600}.b-ptypes .tl-miss{color:#a11}</style></head>
+<style>.b-ptypes{display:flex;flex-direction:column;gap:4px;margin:7px 14px 14px;padding-inline-start:10px;border-inline-start:2px solid var(--ds-hairline);text-align:start;font-size:11.5px;line-height:1.5;color:var(--ds-ink-2)}.b-ptypes b{color:var(--ds-ink);font-weight:600}.b-ptypes .tl-miss{color:#a11}</style><style>.rej-in{width:100%;min-height:40px;padding:0 8px;border:1px solid var(--ds-hairline);border-radius:8px;background:transparent;font:inherit;color:var(--ds-ink);text-align:center}</style></head>
 <body class="tabbar-fixed">
 
 <div id="dashGate" style="position:fixed;inset:0;z-index:99999;background:#f2e9d8;color:#23281f;
@@ -889,7 +889,9 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
             : 'no head time, left out of performance') + '</span>';
       }
       var out = '<span><b>' + typeLabel(t) + '</b> \u00b7 ' + head + ' \u00b7 ' + Math.round(t.rate) +
-        (ar ? '/\u0633\u0627\u0639\u0629' : '/h') + ' \u00b7 ' + (ar ? '\u0623\u062f\u0627\u0621 ' : 'performance ') + pct(t.perf);
+        (ar ? '/\u0633' : '/h') + ' \u00b7 ' + (ar ? '\u0623\u062f\u0627\u0621 ' : 'performance ') + pct(t.perf) +
+        ' \u00b7 ' + (ar ? '\u0645\u0631\u0641\u0648\u0636 ' : 'rejected ') + (t.rejKnown ? kfmt(t.rej) : '\u2014') +
+        ' \u00b7 ' + pct(t.q);
       if (t.missing > 0) out += ' \u00b7 ' + kfmt(t.missing) + (ar ? ' \u0645\u0646 \u063a\u064a\u0631 \u0648\u0642\u062a \u0631\u0623\u0633' : ' with no head time');
       return out + '</span>';
     }).join('');
@@ -1239,6 +1241,11 @@ body.tabbar-fixed .b-page{padding-bottom:118px !important}
     'Rejected drums (entered by you)': 'براميل مرفوضة (من عندك)',
     'The quality department owns this number, so you type it here. It counts for the period its date falls in.': 'الرقم ده بتاع قسم الجودة، فبتكتبه هنا بنفسك. بيتحسب على الفترة اللي التاريخ بتاعه واقع فيها.',
     'Add rejected drums': 'إضافة براميل مرفوضة',
+    'Add rejected units': 'إضافة وحدات مرفوضة',
+    ' rejected': ' مرفوضة',
+    'no type (old entry)': 'من غير نوع (قديم)',
+    'Rejected units (entered by you)': 'وحدات مرفوضة (من عندك)',
+    'Rejected units': 'وحدات مرفوضة',
     'Rejected drums': 'براميل مرفوضة',
     'Nothing entered by hand yet.': 'لسه مفيش حاجة مكتوبة بإيدك.',
     'outside this period': 'خارج الفترة دي',
@@ -1937,11 +1944,13 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         var k = unitKey(p), t = typeMap[k];
         if (!t) {
           t = typeMap[k] = { key: k, pags: String(p.pags == null ? '' : p.pags).trim() || '-', weight: num(p.weight), kind: unitKind(p),
-            units: 0, rated: 0, ideal: 0, missing: 0, rows: 0, srcRow: 0, srcReport: 0, pairs: {} };
+            units: 0, rated: 0, ideal: 0, missing: 0, rows: 0, srcRow: 0, srcReport: 0, pairs: {}, rej: 0, rejKnown: false, q: null };
           types.push(t);
         }
         var u = drumsOf(p);
         t.rows++; t.units += u;
+        var rv = num(p.reject);
+        if (rv !== null) { t.rej += rv; t.rejKnown = true; }
         var hd = rowHead(p, r);
         if (hd.secs === null) { t.missing += u; return; }
         if (hd.src === 'row') t.srcRow++; else t.srcReport++;
@@ -1962,22 +1971,40 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     });
     var perf = (run && ideal) ? ideal / run : null;
     if (perf !== null) perf = Math.min(1, perf);
-    var rows = 0, known = 0, rej = 0;
-    recs.forEach(function (r) {
-      prods(r).forEach(function (p) {
-        if (!isDrum(p)) return;
-        rows++;
-        var v = num(p.reject);
-        if (v !== null) { known++; rej += v; }
-      });
+    /* Quality is per package type: each type carries its own rejected count and
+       its own quality, and the overall figure is the accepted units of every
+       type over the units produced by every type. A type with no rejected
+       number leaves the figure provisional instead of counting as clean. */
+    var mr = rejectsInPeriod(), rejSrc = 'reports', rejN = mr.n;
+    var legacyRej = null;
+    var drumTypes = types.filter(function (t) { return t.kind === 'drum' && t.units > 0; });
+    if (mr.legacy.n) {
+      /* an old entry is one drum number for the shift: usable only when the
+         period has a single drum type, otherwise it cannot be placed */
+      if (drumTypes.length === 1) { drumTypes[0].rej += mr.legacy.sum; drumTypes[0].rejKnown = true; }
+      else legacyRej = mr.legacy;
+    }
+    types.forEach(function (t) {
+      if (!t.units) return;
+      var m = mr.byType[t.key];
+      if (m !== undefined) { t.rej = m; t.rejKnown = true; }
     });
-    var mr = rejectsInPeriod(), rejSrc = 'reports', rejN = 0;
-    if (mr.n) { rej = mr.sum; rejSrc = 'manual'; rejN = mr.n; known = rows; }
-    var q = (rows && known === rows && drumDrums) ? Math.max(0, Math.min(1, (drumDrums - rej) / drumDrums)) : null;
+    if (mr.n) rejSrc = 'manual';
+    var produced = 0, accepted = 0, rej = 0, qUnknown = [];
+    types.forEach(function (t) {
+      if (!t.units) return;
+      t.q = t.rejKnown ? Math.max(0, Math.min(1, (t.units - t.rej) / t.units)) : null;
+      if (!t.rejKnown) { qUnknown.push(t); return; }
+      produced += t.units; rej += t.rej; accepted += Math.max(0, t.units - t.rej);
+    });
+    var rows = types.filter(function (t) { return t.units > 0; }).length;
+    var known = rows - qUnknown.length;
+    var q = produced > 0 ? Math.max(0, Math.min(1, accepted / produced)) : null;
     var oee = (avail !== null && perf !== null && q !== null) ? avail * perf * q : null;
     return { a: a, units: units, otherU: otherU, drumDrums: drumDrums, shifts: shifts, down: down, planned: planned, pl: pl, plWin: plWin, run: run, avail: avail, perf: perf,
       ideal: ideal, types: types, missTypes: missTypes,
-      q: q, rej: rej, rows: rows, known: known, oee: oee, rejSrc: rejSrc, rejN: rejN };
+      q: q, rej: rej, rows: rows, known: known, oee: oee, rejSrc: rejSrc, rejN: rejN,
+      produced: produced, accepted: accepted, qUnknown: qUnknown, legacyRej: legacyRej };
   }
 
   function pct(v) { return v === null ? '\u2014' : Math.round(v * 100) + '%'; }
@@ -2026,8 +2053,8 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return '<div class="obars">' + bars + '</div><div class="b-x trend-x">' + labs + '</div>';
   }
 
-  var BRIEF_AR = { title: "إزاي الصفحة بتحسب OEE — Overall Equipment Effectiveness", sub: 'القواعد زي ما الكود بيطبقها فعلاً', sum: 'اضغط تشوف الحساب بالتفصيل', body: '<h3>وقت التشغيل (Running time)</h3><ul><li><b>الوقت المخطط</b> = مجموع طول وردية كل تقرير في الفترة. طول الوردية بيتحدد من نوعها: <b>ليلية من 7 مساءً لـ 8 صباحًا = 13 ساعة</b>، <b>نهارية من 8 صباحًا لـ 7 مساءً = 11 ساعة</b>. لو التقرير فيه أوقات بداية ونهاية مكتوبة، الصفحة بتستخدم الأوقات دي بدل الثابت، وبترجع لنوع الوردية لو الأوقات مش موجودة. الوقت المخطط المستخدم بيتكتب تحت العوامل التلاتة عشان تراجعه.</li><li><b>أوقات الإنتاج اللي بتكتبها بنفسك</b>: لو كتبت بداية ونهاية الإنتاج لتاريخ ووردية معينة، الوقت المخطط للوردية دي يبقى اللي انت كتبته بدل طول الوردية الكامل، وبيظهر في سطر الوقت المخطط إنه منك.</li><li><b>وقت التوقف</b> = مجموع دقائق كل الوقفات المسجلة في التقارير، + أي عطل بتضيفه بإيدك من تاب الأعطال. الوقفات المتداخلة بتتجمع عادي، مش بتتدمج.</li><li><b>وقت التشغيل</b> = (الوقت المخطط − وقت التوقف) ÷ الوقت المخطط. لو الناتج سالب بيتحسب صفر.</li></ul><h3>الأداء (Performance)</h3><ul><li><b>وقت الرأس بقى لكل صف منتج</b>: كل صف في التقرير ليه وقته هو (3:10 و 3:20 مثلًا)، بيتكتب دقايق:ثواني، والصفحة بتقبل النقطتين أو النقطة (4:35 و 4.35 زي بعض). <b>السرعة</b> = 3600 ÷ متوسط الرأسين بالثواني: رأس 1 بيعبي وحدة، وبعده رأس 2 بيعبي اللي بعدها، فالدورة وحدة واحدة ووقتها متوسط الرأسين — مفيش مضاعفة.</li><li><b>الوقت المثالي للصف</b> = عدد وحداته ÷ سرعته، بالدقايق.</li><li><b>الأداء لكل نوع تغليف</b> = الوقت المثالي بتاع النوع ده ÷ وقت تشغيل الورديات اللي اشتغل فيها.</li><li><b>الأداء الكلي</b> = مجموع الوقت المثالي لكل الأنواع ÷ وقت تشغيل الفترة، عشان اليوم اللي فيه براميل وأكياس يطلع برقم واحد صادق.</li><li><b>الأنواع مش بتتجمع</b>: البراميل والأكياس والكراتين كل نوع بيتعرض لوحده بعدد وحداته وسرعته وأدائه، ومفيش تحويل من نوع لنوع.</li><li><b>صف من غير وقت رأس</b> بياخد وقت الرأس اللي على مستوى التقرير (التقارير القديمة اللي اتحفظت قبل ما الصفوف يبقى فيها أوقات). ولو مفيش لا في الصف ولا في التقرير، النوع بيتشال من الوقت المثالي وبيتسمى تحت الأداء، ومش بياخد سرعة نوع تاني.</li><li><b>حارس الدورة على البراميل بس</b>: وقت رأس برميل بيطلع منه دورة أقل من دقيقة أو أكتر من 30 دقيقة بيتعامل كأنه مش موجود (بيرجع لوقت التقرير، وبعدها بيتشال ويتسمى). الأكياس والكراتين والبستلات بتتحسب من وقت رأسها مهما كان قصير، وفيه حد أدنى بسيط (2 ثانية للوحدة) بيرفض الصفر أو الرقم المستحيل.</li><li><b>الأداء</b> بيتحسب على الوقت المثالي، وبحد أقصى 100%.</li></ul></ul><h3>الجودة (Quality)</h3><ul><li><b>الجودة</b> = (البراميل − البراميل المرفوضة) ÷ البراميل.</li><li>رقم البراميل المرفوضة <b>بتكتبه انت</b> في تاب OEE، لأنه من قسم الجودة مش من تقرير الإنتاج. بتحدد التاريخ <b>والوردية</b> (ليلي أو نهاري)، وكل رقم بيتحسب على الفترة والوردية اللي مختارها فوق: لو الفلتر على ليلي بياخد أرقام ليلي بس، ولو على الكل بياخد الاتنين. الأرقام القديمة اللي اتكتبت من غير وردية بتتحسب بس لما الفلتر على «الكل»، ومش بتتقسم على ورديات.</li><li>لو مفيش رقم مكتوب بإيدك للفترة، الصفحة بتدور على أي رقم مرفوضات جوه التقارير نفسها. ولو ملقيتش، الجودة تظهر «—» وOEE يظهر «—» بدل التخمين.</li><li>الرقم اللي بتكتبه بيظهر في خانته بعلامة <b>يدوي</b>، وفي سطر الجودة جنبه «من عندك»، عشان تفرقه عن أي رقم جاي من التقارير.</li><li><b>الجودة لسه على البراميل بس</b>: الرقم اللي بتكتبه براميل مرفوضة، فلو اليوم فيه أكياس أو كراتين بس ومفيش براميل، الجودة وOEE يطلعوا «—».</li></ul><h3>OEE</h3><ul><li>OEE = وقت التشغيل × الأداء × الجودة. لو أي عامل مش متاح، الرقم كله يظهر «—» بدل ما نخمّنه.</li></ul><h3>حاجات ثابتة في الكود دلوقتي</h3><ul><li>مفيش سرعة افتراضية 14 خلاص: أي نوع من غير وقت رأس بيتشال من الحساب وبيتسمى، ومش بياخد رقم من نوع تاني.</li><li>طول الوردية بيتحدد من نوع الوردية نفسها (13 ساعة ليلي، 11 ساعة نهاري)، ومش ثابت 12 ساعة. لو نوع الوردية مش معروف، بيتحسب 12 ساعة (720 دقيقة).</li><li>«عدد الورديات» اللي بيظهر في الشاشة هو عدد التقارير، مش عدد الورديات الحقيقي. تقريرين ليلي في نفس اليوم = 26 ساعة مخططة.</li></ul><h3>يعني إيه OEE وليه يهم؟</h3><p>OEE هو نسبة اللي أنتجه الخط فعلاً من أقصى حاجة ممكنة، لو كان شغال طول الوقت وبأقصى سرعة ومن غير أي عيب.</p><p>بيجمع تلات حاجات: هل الخط شغال (وقت التشغيل)، هل بيجري بالسرعة المطلوبة (الأداء)، وهل المنتج طالع سليم (الجودة).</p><p>لما الرقم ينزل، بيوريك المشكلة فين بالظبط: وقفات كتير، ولا سرعة أقل من المطلوب، ولا عيوب. وبكده تعرف تحسّن إيه الأول بدل ما تخمّن.</p>' };
-  var BRIEF_EN = { title: 'How this page works out OEE — Overall Equipment Effectiveness', sub: 'The rules exactly as the code applies them', sum: 'Tap to see the full calculation', body: '<h3>Running time</h3><ul><li><b>Planned time</b> = the length of the shift on each report, added up. Shift length comes from the shift type: <b>Night, 7pm to 8am = 13 hours</b>, <b>Morning, 8am to 7pm = 11 hours</b>. If a report carries its own start and end times, those are used instead, and the shift type is the fallback when they are missing. The planned time used is printed under the three factors so you can check it.</li><li><b>Production times you type</b>: when you enter a start and an end for a date and shift, the planned time for that shift becomes what you typed instead of the full shift length, and the planned-time line says it came from you.</li><li><b>Downtime</b> = the minutes of every stop recorded in the reports, plus any breakdown you add by hand from the Breakdowns tab. Overlapping stops are added, not merged.</li><li><b>Running time</b> = (planned &minus; downtime) &divide; planned, never below zero.</li></ul><h3>Performance</h3><ul><li><b>Head time is per product row now</b>: each row in the report carries its own two head times (3:10 and 3:20, say), typed minutes:seconds, and the page takes a colon or a dot (4:35 and 4.35 are the same). <b>Speed</b> = 3600 &divide; the average of the two heads, in seconds: head 1 fills one unit and head 2 fills the next, so one unit per cycle and the cycle is the average. No doubling.</li><li><b>A row&rsquo;s ideal time</b> = its units &divide; its speed, in minutes.</li><li><b>Performance for a package type</b> = that type&rsquo;s ideal time &divide; the running time of the shifts it ran in.</li><li><b>Overall performance</b> = every type&rsquo;s ideal time &divide; the running time of the period, so a day with drums and bags still gives one honest figure.</li><li><b>Types are never added together</b>: drums, bags and boxes each get their own line with their own units, speed and performance, and nothing is converted between them.</li><li><b>A row with no head time</b> uses the report-level pair that older reports carry. With neither, the type is left out of the ideal time and named under Performance; it never borrows another type&rsquo;s rate.</li><li><b>The cycle guard belongs to drums</b>: a drum cycle under a minute or over 30 minutes is treated as no reading (it falls back to the report pair, then to being named). Bags, boxes and pails are rated from their own head times however short the cycle is; only an absolute floor (2 seconds a unit) refuses a zero or an impossible value.</li><li><b>Performance</b> is ideal time over running time, capped at 100%.</li></ul></ul><h3>Quality</h3><ul><li><b>Quality</b> = (drums &minus; rejected drums) &divide; drums.</li><li><b>You type the rejected-drums number</b> on this tab, because it belongs to the quality department, not to the production report. Pick the date and the shift (night or morning), and each entry counts for the period and shift selected above. Older entries with no shift count only when the shift filter is All, and are never split between shifts.</li><li>If you have not entered one for the period, the page looks for any rejected number inside the reports themselves. If there is none, quality shows &mdash; and OEE with it, rather than a guess.</li><li>What you type carries a <b>manual</b> badge and the quality line says &ldquo;added by you&rdquo;, so it is never confused with a report figure.</li><li><b>Quality still counts drums only</b>: the number you type is rejected drums, so a day with only bags or boxes and no drums shows quality and OEE as &mdash;.</li></ul><h3>OEE</h3><ul><li>OEE = running time &times; performance &times; quality. If any factor cannot be worked out, the whole figure shows &mdash; rather than a guess.</li></ul><h3>Fixed in the code today</h3><ul><li>There is no default 14 any more: a type with no head time is left out of the figure and named, never given another type&rsquo;s rate.</li><li>Shift length follows the shift itself: 13 hours for a night shift, 11 hours for a morning shift, not a fixed 12. A report with no recognisable shift type falls back to 12 hours (720 minutes).</li><li>The &ldquo;shifts&rdquo; count on screen is the number of reports, not the number of real shifts. Two night reports on one day plan 26 hours.</li></ul><h3>What OEE means and why it matters</h3><p>OEE is how much the line actually made, against the most it could make if it ran all the time, at full speed, with no defects.</p><p>It brings three things together: is the line running, is it running at the right speed, is the product good.</p><p>When the number drops it shows you where the loss is, so you fix the right thing first instead of guessing.</p>' };
+  var BRIEF_AR = { title: "إزاي الصفحة بتحسب OEE — Overall Equipment Effectiveness", sub: 'القواعد زي ما الكود بيطبقها فعلاً', sum: 'اضغط تشوف الحساب بالتفصيل', body: '<h3>وقت التشغيل (Running time)</h3><ul><li><b>الوقت المخطط</b> = مجموع طول وردية كل تقرير في الفترة. طول الوردية بيتحدد من نوعها: <b>ليلية من 7 مساءً لـ 8 صباحًا = 13 ساعة</b>، <b>نهارية من 8 صباحًا لـ 7 مساءً = 11 ساعة</b>. لو التقرير فيه أوقات بداية ونهاية مكتوبة، الصفحة بتستخدم الأوقات دي بدل الثابت، وبترجع لنوع الوردية لو الأوقات مش موجودة. الوقت المخطط المستخدم بيتكتب تحت العوامل التلاتة عشان تراجعه.</li><li><b>أوقات الإنتاج اللي بتكتبها بنفسك</b>: لو كتبت بداية ونهاية الإنتاج لتاريخ ووردية معينة، الوقت المخطط للوردية دي يبقى اللي انت كتبته بدل طول الوردية الكامل، وبيظهر في سطر الوقت المخطط إنه منك.</li><li><b>وقت التوقف</b> = مجموع دقائق كل الوقفات المسجلة في التقارير، + أي عطل بتضيفه بإيدك من تاب الأعطال. الوقفات المتداخلة بتتجمع عادي، مش بتتدمج.</li><li><b>وقت التشغيل</b> = (الوقت المخطط − وقت التوقف) ÷ الوقت المخطط. لو الناتج سالب بيتحسب صفر.</li></ul><h3>الأداء (Performance)</h3><ul><li><b>وقت الرأس بقى لكل صف منتج</b>: كل صف في التقرير ليه وقته هو (3:10 و 3:20 مثلًا)، بيتكتب دقايق:ثواني، والصفحة بتقبل النقطتين أو النقطة (4:35 و 4.35 زي بعض). <b>السرعة</b> = 3600 ÷ متوسط الرأسين بالثواني: رأس 1 بيعبي وحدة، وبعده رأس 2 بيعبي اللي بعدها، فالدورة وحدة واحدة ووقتها متوسط الرأسين — مفيش مضاعفة.</li><li><b>الوقت المثالي للصف</b> = عدد وحداته ÷ سرعته، بالدقايق.</li><li><b>الأداء لكل نوع تغليف</b> = الوقت المثالي بتاع النوع ده ÷ وقت تشغيل الورديات اللي اشتغل فيها.</li><li><b>الأداء الكلي</b> = مجموع الوقت المثالي لكل الأنواع ÷ وقت تشغيل الفترة، عشان اليوم اللي فيه براميل وأكياس يطلع برقم واحد صادق.</li><li><b>الأنواع مش بتتجمع</b>: البراميل والأكياس والكراتين كل نوع بيتعرض لوحده بعدد وحداته وسرعته وأدائه، ومفيش تحويل من نوع لنوع.</li><li><b>صف من غير وقت رأس</b> بياخد وقت الرأس اللي على مستوى التقرير (التقارير القديمة اللي اتحفظت قبل ما الصفوف يبقى فيها أوقات). ولو مفيش لا في الصف ولا في التقرير، النوع بيتشال من الوقت المثالي وبيتسمى تحت الأداء، ومش بياخد سرعة نوع تاني.</li><li><b>حارس الدورة على البراميل بس</b>: وقت رأس برميل بيطلع منه دورة أقل من دقيقة أو أكتر من 30 دقيقة بيتعامل كأنه مش موجود (بيرجع لوقت التقرير، وبعدها بيتشال ويتسمى). الأكياس والكراتين والبستلات بتتحسب من وقت رأسها مهما كان قصير، وفيه حد أدنى بسيط (2 ثانية للوحدة) بيرفض الصفر أو الرقم المستحيل.</li><li><b>الأداء</b> بيتحسب على الوقت المثالي، وبحد أقصى 100%.</li></ul></ul><h3>الجودة (Quality)</h3><ul><li><b>الجودة</b> = (البراميل − البراميل المرفوضة) ÷ البراميل.</li><li>رقم البراميل المرفوضة <b>بتكتبه انت</b> في تاب OEE، لأنه من قسم الجودة مش من تقرير الإنتاج. بتحدد التاريخ <b>والوردية</b> (ليلي أو نهاري)، وكل رقم بيتحسب على الفترة والوردية اللي مختارها فوق: لو الفلتر على ليلي بياخد أرقام ليلي بس، ولو على الكل بياخد الاتنين. الأرقام القديمة اللي اتكتبت من غير وردية بتتحسب بس لما الفلتر على «الكل»، ومش بتتقسم على ورديات.</li><li>لو مفيش رقم مكتوب بإيدك للفترة، الصفحة بتدور على أي رقم مرفوضات جوه التقارير نفسها. ولو ملقيتش، الجودة تظهر «—» وOEE يظهر «—» بدل التخمين.</li><li>الرقم اللي بتكتبه بيظهر في خانته بعلامة <b>يدوي</b>، وفي سطر الجودة جنبه «من عندك»، عشان تفرقه عن أي رقم جاي من التقارير.</li><li><b>الجودة لسه على البراميل بس</b>: الرقم اللي بتكتبه براميل مرفوضة، فلو اليوم فيه أكياس أو كراتين بس ومفيش براميل، الجودة وOEE يطلعوا «—».</li><li><b>الجودة لكل نوع</b>: كل نوع ليه رقم مرفوضاته اللي بتكتبه انت في التاب ده، رقم لكل نوع على تاريخ ووردية، وجودته = المقبول ÷ المنتج بتاعه. الجودة الكلية = مجموع المقبول ÷ مجموع المنتج في الأنواع اللي ليها رقم، والأنواع مش بتتجمع في رقم واحد. نوع من غير رقم بيتسمى وما بيتحسبش، والجودة تبقى مبدئية. ومفيش أي رقم بيتقسم على أكتر من نوع.</li></ul><h3>OEE</h3><ul><li>OEE = وقت التشغيل × الأداء × الجودة. لو أي عامل مش متاح، الرقم كله يظهر «—» بدل ما نخمّنه.</li></ul><h3>حاجات ثابتة في الكود دلوقتي</h3><ul><li>مفيش سرعة افتراضية 14 خلاص: أي نوع من غير وقت رأس بيتشال من الحساب وبيتسمى، ومش بياخد رقم من نوع تاني.</li><li>طول الوردية بيتحدد من نوع الوردية نفسها (13 ساعة ليلي، 11 ساعة نهاري)، ومش ثابت 12 ساعة. لو نوع الوردية مش معروف، بيتحسب 12 ساعة (720 دقيقة).</li><li>«عدد الورديات» اللي بيظهر في الشاشة هو عدد التقارير، مش عدد الورديات الحقيقي. تقريرين ليلي في نفس اليوم = 26 ساعة مخططة.</li></ul><h3>يعني إيه OEE وليه يهم؟</h3><p>OEE هو نسبة اللي أنتجه الخط فعلاً من أقصى حاجة ممكنة، لو كان شغال طول الوقت وبأقصى سرعة ومن غير أي عيب.</p><p>بيجمع تلات حاجات: هل الخط شغال (وقت التشغيل)، هل بيجري بالسرعة المطلوبة (الأداء)، وهل المنتج طالع سليم (الجودة).</p><p>لما الرقم ينزل، بيوريك المشكلة فين بالظبط: وقفات كتير، ولا سرعة أقل من المطلوب، ولا عيوب. وبكده تعرف تحسّن إيه الأول بدل ما تخمّن.</p>' };
+  var BRIEF_EN = { title: 'How this page works out OEE — Overall Equipment Effectiveness', sub: 'The rules exactly as the code applies them', sum: 'Tap to see the full calculation', body: '<h3>Running time</h3><ul><li><b>Planned time</b> = the length of the shift on each report, added up. Shift length comes from the shift type: <b>Night, 7pm to 8am = 13 hours</b>, <b>Morning, 8am to 7pm = 11 hours</b>. If a report carries its own start and end times, those are used instead, and the shift type is the fallback when they are missing. The planned time used is printed under the three factors so you can check it.</li><li><b>Production times you type</b>: when you enter a start and an end for a date and shift, the planned time for that shift becomes what you typed instead of the full shift length, and the planned-time line says it came from you.</li><li><b>Downtime</b> = the minutes of every stop recorded in the reports, plus any breakdown you add by hand from the Breakdowns tab. Overlapping stops are added, not merged.</li><li><b>Running time</b> = (planned &minus; downtime) &divide; planned, never below zero.</li></ul><h3>Performance</h3><ul><li><b>Head time is per product row now</b>: each row in the report carries its own two head times (3:10 and 3:20, say), typed minutes:seconds, and the page takes a colon or a dot (4:35 and 4.35 are the same). <b>Speed</b> = 3600 &divide; the average of the two heads, in seconds: head 1 fills one unit and head 2 fills the next, so one unit per cycle and the cycle is the average. No doubling.</li><li><b>A row&rsquo;s ideal time</b> = its units &divide; its speed, in minutes.</li><li><b>Performance for a package type</b> = that type&rsquo;s ideal time &divide; the running time of the shifts it ran in.</li><li><b>Overall performance</b> = every type&rsquo;s ideal time &divide; the running time of the period, so a day with drums and bags still gives one honest figure.</li><li><b>Types are never added together</b>: drums, bags and boxes each get their own line with their own units, speed and performance, and nothing is converted between them.</li><li><b>A row with no head time</b> uses the report-level pair that older reports carry. With neither, the type is left out of the ideal time and named under Performance; it never borrows another type&rsquo;s rate.</li><li><b>The cycle guard belongs to drums</b>: a drum cycle under a minute or over 30 minutes is treated as no reading (it falls back to the report pair, then to being named). Bags, boxes and pails are rated from their own head times however short the cycle is; only an absolute floor (2 seconds a unit) refuses a zero or an impossible value.</li><li><b>Performance</b> is ideal time over running time, capped at 100%.</li></ul></ul><h3>Quality</h3><ul><li><b>Quality</b> = (drums &minus; rejected drums) &divide; drums.</li><li><b>You type the rejected-drums number</b> on this tab, because it belongs to the quality department, not to the production report. Pick the date and the shift (night or morning), and each entry counts for the period and shift selected above. Older entries with no shift count only when the shift filter is All, and are never split between shifts.</li><li>If you have not entered one for the period, the page looks for any rejected number inside the reports themselves. If there is none, quality shows &mdash; and OEE with it, rather than a guess.</li><li>What you type carries a <b>manual</b> badge and the quality line says &ldquo;added by you&rdquo;, so it is never confused with a report figure.</li><li><b>Quality still counts drums only</b>: the number you type is rejected drums, so a day with only bags or boxes and no drums shows quality and OEE as &mdash;.</li><li><b>Quality per type</b>: each type carries the rejected number you type on this tab, one number for each type for one date and shift, and its quality is its accepted over its produced units. The overall quality is accepted over produced across the types that have a number; a type with no number is named and left out, and the figure stays provisional. No number is ever split across types.</li></ul><h3>OEE</h3><ul><li>OEE = running time &times; performance &times; quality. If any factor cannot be worked out, the whole figure shows &mdash; rather than a guess.</li></ul><h3>Fixed in the code today</h3><ul><li>There is no default 14 any more: a type with no head time is left out of the figure and named, never given another type&rsquo;s rate.</li><li>Shift length follows the shift itself: 13 hours for a night shift, 11 hours for a morning shift, not a fixed 12. A report with no recognisable shift type falls back to 12 hours (720 minutes).</li><li>The &ldquo;shifts&rdquo; count on screen is the number of reports, not the number of real shifts. Two night reports on one day plan 26 hours.</li></ul><h3>What OEE means and why it matters</h3><p>OEE is how much the line actually made, against the most it could make if it ran all the time, at full speed, with no defects.</p><p>It brings three things together: is the line running, is it running at the right speed, is the product good.</p><p>When the number drops it shows you where the loss is, so you fix the right thing first instead of guessing.</p>' };
   function oeeBrief() {
     var b = (LANG === 'ar') ? BRIEF_AR : BRIEF_EN;
     return card(b.title, b.sub,
@@ -2036,32 +2063,36 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 
   /* quality coverage: which report date+shift pairs actually have a rejected-drums number */
   function qualityCoverage(recs) {
-    var need = {}, cov = {}, dates = {};
+    /* a date and a shift is covered only when every package type produced in
+       it carries a rejected number */
+    var pairs = {}, cov = {}, n = 0, covered = 0;
     recs.forEach(function (r) {
       var d = r.date || '';
       if (!d) return;
-      var sk = shiftKey(r.shift) || '';
-      need[d + '|' + sk] = 1;
-      dates[d] = dates[d] || {};
-      dates[d][sk] = 1;
+      var k = d + '|' + (shiftKey(r.shift) || '');
+      pairs[k] = pairs[k] || {};
+      prods(r).forEach(function (p) {
+        if (drumsOf(p) <= 0) return;
+        pairs[k][unitKey(p)] = 1;
+        if (num(p.reject) !== null) cov[k + '|' + unitKey(p)] = 1;
+      });
     });
     (state.rejects || []).forEach(function (x) {
-      if (!x || !inRangeDate(x.date)) return;
-      if (num(x.drums) === null) return;
+      if (!x || !x.type || num(x.drums) === null) return;
+      if (!inRangeDate(x.date)) return;
       var sk = shiftKey(x.shift);
-      if (sk) { cov[x.date + '|' + sk] = 1; return; }
-      /* legacy day-level entry: covers only when that date has exactly one shift */
-      var day = dates[x.date];
-      if (day && Object.keys(day).length === 1) cov[x.date + '|' + Object.keys(day)[0]] = 1;
+      if (!sk) return;
+      cov[x.date + '|' + sk + '|' + x.type] = 1;
     });
-    recs.forEach(function (r) {
-      var d = r.date || '';
-      if (!d) return;
-      var has = prods(r).some(function (p) { return num(p.reject) !== null; });
-      if (has) cov[d + '|' + (shiftKey(r.shift) || '')] = 1;
+    Object.keys(pairs).forEach(function (k) {
+      var keys = Object.keys(pairs[k]);
+      if (!keys.length) return;
+      n++;
+      var all = true;
+      keys.forEach(function (t) { if (!cov[k + '|' + t]) all = false; });
+      if (all) covered++;
     });
-    var keys = Object.keys(need), miss = keys.filter(function (k) { return !cov[k]; });
-    return { n: keys.length, covered: keys.length - miss.length, missing: miss.length, partial: keys.length > 0 && miss.length > 0 };
+    return { n: n, covered: covered, missing: n - covered, partial: n > 0 && covered < n };
   }
 
   function oeeView() {
@@ -2086,10 +2117,10 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         : 'Quality is provisional: a number is entered for ' + covg.covered + ' of ' + covg.n + ' shifts; the rest have none yet.')
       : '';
     var need = [];
-    if (o.q === null && !rejectsInPeriod().n) need.push(['Rejected drums', 'The quality department owns this figure. Type it on this tab and quality works.']);
+    if (o.q === null) need.push(['Rejected units', 'The quality department owns this figure. Type it on this tab, one number for each package type, and quality works.']);
     if (!OEE.shiftMins) need.push(['Shift length', 'How many hours one shift is meant to run. Nothing in the report records it.']);
     if (o.perf === null) need.push(['Head time', 'No product row in this period carries a head time, so performance cannot be worked out.']);
-    if (o.q === null && rejectsInPeriod().n) need.push(['Rejected drums', (o.rows - o.known) + ' of ' + o.rows + ' product rows in this period carry no rejected-drums number.']);
+    if (o.q !== null && o.qUnknown.length) need.push(['Rejected units', o.qUnknown.length + ' package type' + (o.qUnknown.length === 1 ? ' has' : 's have') + ' no rejected number for this period.']);
 
     var big = o.oee === null
       ? '<div class="b-big oee-miss"><span class="n">\u2014</span></div>' +
@@ -2126,13 +2157,25 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       typeLines(o) +
       factorRow('Q', 'Quality', o.q,
         o.q === null
-          ? (o.rows - o.known) + ' of ' + o.rows + ' product rows have no rejected-drums number.'
+          ? (LANG === 'ar'
+            ? 'مفيش رقم مرفوضات لأي نوع في الفترة دي.'
+            : 'No type in this period carries a rejected number.')
           : (LANG === 'ar'
-            ? kfmt(o.rej) + ' مرفوض من ' + kfmt(o.drumDrums) + ' برميل' + (o.rejSrc === 'manual' ? ' · من عندك' : '')
-            : kfmt(o.rej) + ' rejected of ' + kfmt(o.drumDrums) + ' drums' + (o.rejSrc === 'manual' ? ' \u00b7 added by you' : '')),
+            ? kfmt(o.rej) + ' مرفوض من ' + kfmt(o.produced) + ' وحدة في كل الأنواع' + (o.rejSrc === 'manual' ? '' : '')
+            : kfmt(o.rej) + ' rejected of ' + kfmt(o.produced) + ' units across all types' + (o.rejSrc === 'manual' ? '' : '')),
         (LANG === 'ar'
-          ? kfmt(o.rej) + ' من ' + kfmt(o.drumDrums) + ' برميل'
-          : kfmt(o.rej) + ' of ' + kfmt(o.drumDrums) + ' drums'), covg.partial);
+          ? kfmt(o.accepted) + ' مقبول من ' + kfmt(o.produced) + ' وحدة'
+          : kfmt(o.accepted) + ' accepted of ' + kfmt(o.produced) + ' units'), covg.partial || o.qUnknown.length > 0) +
+      (o.qUnknown.length
+        ? '<div class="b-ptypes"><span class="tl-miss">' + (LANG === 'ar'
+          ? 'من غير رقم مرفوضات، ومش داخلين في الجودة: ' + o.qUnknown.map(function (t) { return typeLabel(t); }).join('\u060c ')
+          : 'No rejected number, left out of quality: ' + o.qUnknown.map(function (t) { return typeLabel(t); }).join(', ')) + '</span></div>'
+        : '') +
+      (o.legacyRej
+        ? '<div class="b-ptypes"><span class="tl-miss">' + (LANG === 'ar'
+          ? 'فيه ' + kfmt(o.legacyRej.sum) + ' مرفوض متسجلين من غير نوع (رقم قديم)، مش داخلين في الجودة: اكتب الرقم لكل نوع.'
+          : kfmt(o.legacyRej.sum) + ' rejected are saved without a type (an old entry) and are not in quality: type the number for each type.') + '</span></div>'
+        : '');
 
     if (o.planned) {
       var seg = [];
@@ -2165,10 +2208,10 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         (LANG === 'ar'
           ? (weak[0] === 'Running time' ? hhmmL(o.down) + ' توقف على ' + o.shifts + ' ' + pl(o.shifts, 'وردية', 'ورديتين', 'ورديات', 'وردية') + ' هو أكبر حاجة بتنزل بالرقم.'
             : weak[0] === 'Performance' ? ('الخط جري أبطأ من سرعة الأنواع اللي شغالة.' + (o.missTypes.length ? ' وناقص من الحساب: ' + missNames(o) + ' (مفيش وقت رأس).' : ''))
-              : kfmt(o.rej) + ' برميل اترفضوا.')
+              : kfmt(o.rej) + ' وحدة اترفضت.')
           : (weak[0] === 'Running time' ? hhmm(o.down) + ' stopped across ' + o.shifts + ' shift' + (o.shifts === 1 ? '' : 's') + ' is what costs the most.'
             : weak[0] === 'Performance' ? ('The line ran slower than the speed of the types it ran.' + (o.missTypes.length ? ' Left out for want of a head time: ' + missNames(o) + '.' : ''))
-              : kfmt(o.rej) + ' drums were rejected.')) +
+              : kfmt(o.rej) + ' units were rejected.')) +
         '</span></span><span class="meta">' + pct(weak[1]) + '</span></div></div>');
     }
 
@@ -2351,10 +2394,20 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
   }
   function saveRejectForm() {
     var g = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
-    var o = { id: state.rEditId || ('r' + Date.now().toString(36)), date: g('rDate'), shift: g('rShift') || 'Night', drums: g('rDrums') };
-    if (!o.date || o.drums === '') { alert(trText('Enter the date and the number of rejected drums.')); return; }
-    if (!isFinite(parseFloat(o.drums))) { alert(trText('Enter the date and the number of rejected drums.')); return; }
-    state.rejects = state.rejects.filter(function (x) { return x.id !== o.id; }).concat([o]);
+    var date = g('rDate'), shift = g('rShift') || 'Night';
+    if (!date) { alert(trText('Enter the date and the number of rejected drums.')); return; }
+    var next = (state.rejects || []).slice(), bad = false;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rtype]'), function (el) {
+      var key = el.getAttribute('data-rtype');
+      var v = String(el.value || '').trim();
+      var id = 'r|' + date + '|' + shift + '|' + key;
+      next = next.filter(function (x) { return x.id !== id; });
+      if (v === '') return;                       /* left empty: nothing to save, old number cleared */
+      if (!isFinite(parseFloat(v))) { bad = true; return; }
+      next.push({ id: id, date: date, shift: shift, type: key, drums: v });
+    });
+    if (bad) { alert(trText('Enter the date and the number of rejected drums.')); return; }
+    state.rejects = next;
     state.rForm = null; state.rEditId = '';
     render();
     saveRejectsList().catch(function () { alert(trText('Could not save. Try again.')); });
@@ -2367,14 +2420,19 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return want === 'all' || shiftKey(r.shift) === want;
   }
   function rejectsInPeriod() {
-    var n = 0, sum = 0;
+    /* Every typed number belongs to one package type. Numbers saved before the
+       types existed carry no type: they are one drum figure for a whole shift,
+       so they are reported apart and never split between types. */
+    var n = 0, sum = 0, byType = {}, legacy = { n: 0, sum: 0 };
     (state.rejects || []).forEach(function (r) {
       if (!rejApplies(r)) return;
       var v = num(r.drums);
       if (v === null) return;
       n++; sum += v;
+      if (r.type) byType[r.type] = (byType[r.type] || 0) + v;
+      else { legacy.n++; legacy.sum += v; }
     });
-    return { n: n, sum: sum };
+    return { n: n, sum: sum, byType: byType, legacy: legacy };
   }
   function saveWindowsList() {
     return ensureAuth().then(function (a) {
@@ -2462,23 +2520,58 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return card('Production times (entered by you)', trText('Type when production really started and ended. The planned time for that shift becomes what you type, instead of the whole shift length.'), body);
   }
 
+  /* the package types that were produced on one date and one shift, so the
+     entry form asks only about the types he actually filled that shift */
+  function entryTypes(date, shift) {
+    var seen = {}, out = [];
+    function add(p, u) {
+      var k = unitKey(p), t = seen[k];
+      if (!t) {
+        t = seen[k] = { key: k, pags: String(p.pags == null ? '' : p.pags).trim() || '-', weight: num(p.weight), kind: unitKind(p), units: 0 };
+        out.push(t);
+      }
+      t.units += u;
+    }
+    var sk = shiftKey(shift);
+    state.recs.forEach(function (r) {
+      if (date && String(r.date || '') !== date) return;
+      if (sk && shiftKey(r.shift) !== sk) return;
+      prods(r).forEach(function (p) { add(p, drumsOf(p)); });
+    });
+    if (!out.length) state.recs.forEach(function (r) { prods(r).forEach(function (p) { add(p, 0); }); });
+    return out;
+  }
+  function rejValueFor(date, shift, key) {
+    var hit = (state.rejects || []).filter(function (x) {
+      return x && x.type === key && String(x.date || '') === String(date || '') && shiftKey(x.shift) === shiftKey(shift);
+    })[0];
+    return hit ? String(hit.drums == null ? '' : hit.drums) : '';
+  }
+  function typeNameOf(key) {
+    var all = entryTypes('', ''), hit = null;
+    all.forEach(function (t) { if (t.key === key) hit = t; });
+    return hit ? typeLabel(hit) : String(key || '');
+  }
   function rejectsCard() {
     var rows = (state.rejects || []).slice().sort(function (x, y) { return (y.date || '').localeCompare(x.date || ''); });
     var body = '';
     if (state.rForm) {
-      var f = state.rForm;
+      var f = state.rForm, tps = entryTypes(f.date, f.shift);
       body += '<div class="m-form">' +
         '<div><label>' + trText('Date') + '</label><input id="rDate" type="date" value="' + esc(f.date || '') + '"></div>' +
         '<div><label>' + trText('Shift') + '</label><select id="rShift">' +
-          '<option value="Night"' + (shiftKey(f.shift) === 'Night' ? ' selected' : '') + '>' + trText('Night') + '</option>' +
-          '<option value="Morning"' + (shiftKey(f.shift) === 'Morning' ? ' selected' : '') + '>' + trText('Morning') + '</option>' +
-        '</select></div>' +
-        '<div><label>' + trText('Rejected drums') + '</label><input id="rDrums" type="number" inputmode="numeric" min="0" value="' + esc(f.drums || '') + '"></div>' +
-        '</div><div style="padding:0 14px 14px;display:flex;gap:8px">' +
+          ['Night', 'Morning'].map(function (x) { return '<option value="' + x + '"' + (shiftKey(f.shift) === x ? ' selected' : '') + '>' + trText(x) + '</option>'; }).join('') +
+        '</select></div></div>' +
+        '<div class="b-causes" style="padding:0 14px">' + tps.map(function (t) {
+          return '<div class="b-cause" style="grid-template-columns:1fr 92px;align-items:center">' +
+            '<span><b>' + typeLabel(t) + '</b>' + (t.units ? '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + kfmt(t.units) + ' ' + unitWord(t.kind, t.units) + '</span>' : '') + '</span>' +
+            '<span><input class="rej-in" data-rtype="' + esc(t.key) + '" type="number" inputmode="numeric" min="0" placeholder="0" value="' + esc(rejValueFor(f.date, f.shift, t.key)) + '"></span></div>';
+        }).join('') + '</div>' +
+        '<div style="padding:12px 14px 14px;display:flex;gap:8px">' +
         '<button type="button" class="m-btn m-btn-main" data-rej-save="1">' + trText('Save') + '</button>' +
         '<button type="button" class="m-btn" data-rej-cancel="1">' + trText('Cancel') + '</button></div>';
     } else {
-      body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-rej-add="1">+ ' + trText('Add rejected drums') + '</button></div>';
+      body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-rej-add="1">+ ' + trText('Add rejected units') + '</button></div>';
     }
     body += '<div class="b-causes">';
     if (!rows.length) {
@@ -2487,14 +2580,16 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     rows.forEach(function (r) {
       var inP = rejApplies(r);
       var sh = r.shift ? trText(shiftKey(r.shift) === 'Night' ? 'Night' : 'Morning') : trText('whole day');
-      body += '<div class="b-cause"><span><b>' + esc(kfmt(num(r.drums) || 0)) + '</b>' + trText(' drums') + '<span class="m-badge">' + trText('manual') + '</span><br>' +
-        '<span style="font-size:11.5px;color:var(--ds-ink-2)">' + esc(fmtDate(r.date)) + ' \u00b7 ' + sh + (inP ? '' : ' \u00b7 ' + trText('outside this period')) + '</span></span>' +
-        '<span class="meta"><button type="button" class="m-btn" data-rej-edit="' + esc(r.id) + '">' + trText('Edit') + '</button>' +
-        '<button type="button" class="m-btn" data-rej-del="' + esc(r.id) + '">' + trText('Delete') + '</button></span></div>';
+      var nm = r.type ? typeNameOf(r.type) : trText('no type (old entry)');
+      body += '<div class="b-cause"><span><b>' + esc(kfmt(num(r.drums) || 0)) + '</b>' + (LANG === 'ar' ? ' \u0645\u0631\u0641\u0648\u0636\u0629' : ' rejected') + '<span class="m-badge">' + trText('manual') + '</span><br>' +
+        '<span style="font-size:11.5px;color:var(--ds-ink-2)">' + esc(nm) + ' \u00b7 ' + esc(fmtDate(r.date)) + ' \u00b7 ' + sh + (inP ? '' : ' \u00b7 ' + trText('outside this period')) + '</span></span>' +
+        '<span class="meta"><button type="button" class="m-btn" data-rej-del="' + esc(r.id) + '">' + trText('Delete') + '</button></span></div>';
     });
     body += '</div>';
-    var hint = trText('The quality department owns this number, so you type it here. Each entry is for one date and one shift, and counts for the period it falls in.');
-    return card('Rejected drums (entered by you)', hint, body);
+    var hint = LANG === 'ar'
+      ? '\u0627\u0644\u0645\u0631\u0641\u0648\u0636\u0627\u062a \u0645\u0646 \u0642\u0633\u0645 \u0627\u0644\u062c\u0648\u062f\u0629\u060c \u0641\u0628\u062a\u0643\u062a\u0628\u0647\u0627 \u0647\u0646\u0627: \u0631\u0642\u0645 \u0644\u0643\u0644 \u0646\u0648\u0639 \u062a\u063a\u0644\u064a\u0641\u060c \u0639\u0644\u0649 \u062a\u0627\u0631\u064a\u062e \u0648\u0648\u0631\u062f\u064a\u0629. \u0627\u0644\u0646\u0648\u0639 \u0627\u0644\u0644\u064a \u0645\u0641\u064a\u0634 \u0644\u064a\u0647 \u0631\u0642\u0645 \u0628\u064a\u062a\u0633\u0645\u0649 \u0648\u0645\u0627 \u0628\u064a\u062a\u062d\u0633\u0628\u0634.'
+      : 'The quality department owns these numbers, so you type them here: one number for each package type, for one date and one shift. A type with no number is named and left out.';
+    return card('Rejected units (entered by you)', hint, body);
   }
 
   function manualCard() {
@@ -2845,8 +2940,12 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         saveWindowsList().catch(function () { alert(trText('Could not save. Try again.')); });
       };
     });
+    var rd = document.getElementById('rDate');
+    if (rd) rd.onchange = function () { if (!state.rForm) return; state.rForm.date = rd.value; render(); };
+    var rsh = document.getElementById('rShift');
+    if (rsh) rsh.onchange = function () { if (!state.rForm) return; state.rForm.shift = rsh.value; render(); };
     var ra = document.querySelector('[data-rej-add]');
-    if (ra) ra.onclick = function () { state.rForm = { date: iso(today()), shift: (state.period && state.period.shift && state.period.shift !== 'all') ? state.period.shift : 'Night', drums: '' }; state.rEditId = ''; render(); };
+    if (ra) ra.onclick = function () { state.rForm = { date: iso(today()), shift: (state.period && state.period.shift && state.period.shift !== 'all') ? state.period.shift : 'Night' }; state.rEditId = ''; render(); };
     var rs = document.querySelector('[data-rej-save]');
     if (rs) rs.onclick = saveRejectForm;
     var rc = document.querySelector('[data-rej-cancel]');
