@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="38">
+<meta name="dfr-build" content="39">
 
 <script>
 (function () {
@@ -2785,7 +2785,7 @@ react/cjs/react-jsx-runtime.production.js:
       bar = document.createElement('aside');
       bar.id = 'dfr-update-bar'; bar.dir = 'rtl'; bar.lang = 'ar';
       bar.style.cssText = 'position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:100000;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:9px 12px;background:#123a26;color:#fff;border:1px solid #8ba897;border-radius:12px;box-shadow:0 4px 16px #0004;font:600 14px system-ui,sans-serif';
-      status = document.createElement('span'); status.setAttribute('role','status'); status.textContent = 'فيه تحديث';
+      status = document.createElement('span'); status.setAttribute('role','status'); status.textContent = 'يوجد تحديث';
       button = document.createElement('button'); button.type = 'button'; button.textContent = 'تحديث';
       button.style.cssText = 'padding:7px 14px;border:none;border-radius:8px;background:#f5efe1;color:#123a26;font:inherit;cursor:pointer';
       button.addEventListener('click', () => apply(next));
@@ -2821,8 +2821,7 @@ react/cjs/react-jsx-runtime.production.js:
   function inspect(reg, target) {
     const update = () => {
       if (reg.waiting?.scriptURL === scriptFor(target)) {
-        if (target === build) reg.waiting.postMessage({type:'DFR_APPLY_UPDATE'});
-        else display(target);
+        display(target);
       } else if (target > build && reg.active?.scriptURL === scriptFor(target)) {
         display(target);
       }
