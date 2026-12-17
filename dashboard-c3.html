@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261217T173500Z-c3test01">
+<meta name="dfr-build" content="20261217T175500Z-c3ro02">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -679,7 +679,19 @@ a.c3-oee{display:flex;align-items:center;gap:18px;padding:18px 20px;text-decorat
   border-bottom:1px solid var(--c3-hair);font-size:12px;color:var(--c3-ink2)}
 .c3-facts>div:first-child{border-top:1px solid var(--c3-hair)}
 .c3-facts b{font-size:15px;font-weight:800;color:var(--c3-ink);font-variant-numeric:tabular-nums}
+.c3-ro{display:inline-block;margin:5px 0 0;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e}
+html.dark .c3-ro{background:rgba(45,212,191,.16);color:#7fe6da}
+
+/* trend sparkline in the accent, matching the glass direction */
+.trend:not(.stop) .line{stroke:var(--c3-acc)}
+.trend:not(.stop) .area{fill:var(--c3-acc);fill-opacity:.14}
+.trend:not(.stop) .dot{fill:var(--c3-acc)}
+.trend:not(.stop) .dot.on{fill:var(--c3-acc);stroke:transparent}
+html.dark .trend:not(.stop) .line{stroke:var(--c3-acc)}
+html.dark .trend:not(.stop) .area{fill:var(--c3-acc);fill-opacity:.16}
+html.dark .trend:not(.stop) .dot{fill:var(--c3-acc)}
 /* tab bar */
+
 .tabbar.fixed{left:12px;right:12px;bottom:10px;border-radius:22px;border:1px solid var(--c3-cborder);
   background:var(--c3-card)!important;box-shadow:inset 0 1px 0 var(--c3-cinner),var(--c3-cshadow);
   -webkit-backdrop-filter:blur(22px) saturate(112%);backdrop-filter:blur(22px) saturate(112%)}
@@ -771,6 +783,7 @@ html.dark .b-b .bar{background:#3a4a40}
       <div class="b-ttl">
         <h1 id="ttl">Dashboard</h1>
         <p class="fact" id="sub">CONCENTRATE PLANT</p>
+        <p class="c3-ro" id="c3ro">نسخة تجريبية · قراءة فقط</p>
       </div>
       <span class="b-btns"><button type="button" class="b-theme" id="darkbtn">Dark</button><button type="button" class="b-theme" id="langbtn" title="Language">EN</button><button type="button" class="b-theme" id="dashOut" title="Sign out">خروج</button></span>
     </div>
@@ -785,6 +798,22 @@ html.dark .b-b .bar{background:#3a4a40}
 <script>
 (function () {
   'use strict';
+
+  /* ===== C3_READ_ONLY: this test build never writes. Every Firestore write is refused
+     here, before it leaves the page, so nothing can reach the real data. ===== */
+  var C3_READ_ONLY = true;
+  (function () {
+    var _fetch = window.fetch;
+    window.fetch = function (u, o) {
+      var m = (o && o.method) ? String(o.method).toUpperCase() : 'GET';
+      if (C3_READ_ONLY && m !== 'GET' && m !== 'HEAD' && String(u).indexOf('firestore.googleapis.com') > -1) {
+        try { console.warn('[C3 read-only] blocked ' + m + ' ' + String(u)); } catch (e) {}
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: 403, message: 'READ_ONLY_BUILD', status: 'PERMISSION_DENIED' } }),
+          { status: 403, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return _fetch.apply(window, arguments);
+    };
+  })();
   var BUILD = (document.querySelector('meta[name="dfr-build"]') || {}).content || '';
   var CFG = { apiKey: 'AIzaSyCBFCvcFp0zpPfigwO7Y7-RAriLKDORPMY', projectId: 'dfr-report' };
   var KEY = '?key=' + encodeURIComponent(CFG.apiKey);
@@ -2333,6 +2362,15 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 
   function c3T(en, ar) { return LANG === 'ar' ? ar : en; }
 
+  function c3RoCard() {
+    return card(c3T('Lists are closed in this test build', '\u0627\u0644\u0642\u0648\u0627\u064a\u0645 \u0645\u0642\u0641\u0648\u0644\u0629 \u0641\u064a \u0627\u0644\u0646\u0633\u062e\u0629 \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a\u0629'),
+      c3T('read-only', '\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637'),
+      '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>' +
+      c3T('Adding or editing lists (drum types, rejects, shift windows) is switched off here so nothing can change the real data. Edit them from the official dashboard.',
+        '\u0625\u0636\u0627\u0641\u0629 \u0648\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0642\u0648\u0627\u064a\u0645 (\u0623\u0646\u0648\u0627\u0639 \u0627\u0644\u0628\u0631\u0627\u0645\u064a\u0644\u060c \u0627\u0644\u0645\u0631\u0641\u0648\u0636\u0627\u062a\u060c \u0646\u0648\u0627\u0641\u0630 \u0627\u0644\u0648\u0631\u062f\u064a\u0627\u062a) \u0645\u062a\u0639\u0637\u0644\u0629 \u0647\u0646\u0627 \u0639\u0634\u0627\u0646 \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u062a\u062a\u063a\u064a\u0631 \u0641\u064a \u0627\u0644\u062f\u0627\u062a\u0627 \u0627\u0644\u062d\u0642\u064a\u0642\u064a\u0629. \u0639\u062f\u0651\u0644 \u0645\u0646 \u0627\u0644\u062f\u0627\u0634\u0628\u0648\u0631\u062f \u0627\u0644\u0631\u0633\u0645\u064a.') +
+      '</span></div></div>');
+  }
+
   function c3Hero(per, a) {
     var sm = a.shifts.M.d || 0, sn = a.shifts.N.d || 0, se = a.shifts[''].d || 0;
     var mx = Math.max(sm, sn, se, 1);
@@ -2503,6 +2541,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     }).catch(function () { state.manual = state.manual || []; });
   }
   function saveManualList() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     return ensureAuth().then(function (a) {
       var url = manualUrl(a.uid) + '&updateMask.fieldPaths=manualStops';
       return fetch(url, {
@@ -2513,6 +2552,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     });
   }
   function saveManualForm() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     var g = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
     var o = {
       id: state.mEditId || ('m' + Date.now().toString(36)),
@@ -2528,6 +2568,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     saveManualList().catch(function () { alert(trText('Could not save. Try again.')); });
   }
   function saveRejectsList() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     return ensureAuth().then(function (a) {
       var url = manualUrl(a.uid) + '&updateMask.fieldPaths=manualRejects';
       return fetch(url, {
@@ -2538,6 +2579,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     });
   }
   function saveRejectForm() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     var g = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
     var date = g('rDate'), shift = g('rShift') || 'Night';
     if (!date) { alert(trText('Enter the date and the number of rejected drums.')); return; }
@@ -2594,6 +2636,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return { n: n, sum: sum, byType: byType, legacy: legacy };
   }
   function saveWindowsList() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     return ensureAuth().then(function (a) {
       var url = manualUrl(a.uid) + '&updateMask.fieldPaths=manualWindows';
       return fetch(url, {
@@ -2634,6 +2677,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return hit;
   }
   function saveWindowForm() {
+    return Promise.resolve(false); /* C3_READ_ONLY */
     var g = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
     var o = { id: state.wEditId || ('w' + Date.now().toString(36)), date: g('wDate'), shift: g('wShift'), from: g('wFrom'), to: g('wTo') };
     if (!o.date || !o.from || !o.to) { alert(trText('Enter the date, the start and the end.')); return; }
@@ -2644,6 +2688,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     saveWindowsList().catch(function () { alert(trText('Could not save. Try again.')); });
   }
   function windowsCard() {
+    if (C3_READ_ONLY) return c3RoCard();
     var rows = (state.windows || []).filter(entryInPeriod).sort(function (x, y) { return (y.date || '').localeCompare(x.date || ''); });
     var body = '';
     if (state.wForm) {
@@ -2738,6 +2783,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     return hit ? typeLabel(hit) : String(key || '');
   }
   function rejectsCard() {
+    if (C3_READ_ONLY) return c3RoCard();
     var rows = (state.rejects || []).filter(rejApplies).sort(function (x, y) { return (y.date || '').localeCompare(x.date || ''); });
     var body = '';
     if (state.rForm) {
@@ -2788,6 +2834,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
   }
 
   function manualCard() {
+    if (C3_READ_ONLY) return c3RoCard();
     var rows = (state.manual || []).filter(entryInPeriod).sort(function (x, y) { return (y.date || '').localeCompare(x.date || ''); });
     var body = '';
     if (state.mForm) {
