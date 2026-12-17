@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="43">
+<meta name="dfr-build" content="44">
 
 <script>
 (function () {
@@ -1574,12 +1574,12 @@ Error generating stack: `+a.message+`
               let A = st.length,
                 W = c / A,
                 D = N;
-              for (let et = 0; et < A; et++) ((z.fillStyle = g), z.fillRect(i + et * W, D, W, 26), (z.fillStyle = "#ffffff"), z.fillRect(i + et * W, D + 26, W, 36), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + et * W + 0.5, D + 0.5, W - 1, 61));
+              for (let et = 0; et < A; et++) ((z.fillStyle = g), z.fillRect(i + et * W, D, W, 22), (z.fillStyle = "#ffffff"), z.fillRect(i + et * W, D + 22, W, 30), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + et * W + 0.5, D + 0.5, W - 1, 51));
               for (let et = 0; et < A; et++) {
                 let [Ct, wt] = st[et];
-                ((z.textAlign = "center"), (z.textBaseline = "middle"), (z.fillStyle = f), (z.font = `700 12px ${E}`), z.fillText(Ct, i + et * W + W / 2, D + 13), (z.font = q(wt || "", W - 14, 17, 400)), z.fillText(wt || "", i + et * W + W / 2, D + 45));
+                ((z.textAlign = "center"), (z.textBaseline = "middle"), (z.fillStyle = f), (z.font = `700 12px ${E}`), z.fillText(Ct, i + et * W + W / 2, D + 11), (z.font = q(wt || "", W - 14, 17, 400)), z.fillText(wt || "", i + et * W + W / 2, D + 37));
               }
-              N += 62;
+              N += 52;
             }
           },
           It = (V, st, A) => {
@@ -1596,56 +1596,68 @@ Error generating stack: `+a.message+`
           cl = (V, st = 15) => {
             for (let A of V) {
               let W = `400 ${st}px ${E}`;
-              for (let D of It(A, c - 32, W)) ((z.font = W), (z.fillStyle = f), (z.textBaseline = "middle"), v(D) ? ((z.textAlign = "right"), z.fillText(D, i + c - 16, N + 11)) : ((z.textAlign = "left"), z.fillText(D, i + 16, N + 11)), (N += 22));
+              for (let D of It(A, c - 32, W)) ((z.font = W), (z.fillStyle = f), (z.textBaseline = "middle"), v(D) ? ((z.textAlign = "right"), z.fillText(D, i + c - 16, N + 9)) : ((z.textAlign = "left"), z.fillText(D, i + 16, N + 9)), (N += 18));
             }
           },
           pt = (V, st, A) => {
             let W = N;
-            ((N += 46), A(), (N += 12));
+            ((N += 40), A(), (N += 6));
             let D = N - W;
             ((z.fillStyle = st), z.fillRect(i, W, c, 34), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + 0.5, W + 0.5, c - 1, D - 1), (z.fillStyle = f), (z.font = `700 14px ${E}`), (z.textAlign = "left"), (z.textBaseline = "middle"), z.fillText(V, i + 14, W + 17));
           };
         let cell = (x, y, w, h, txt, bg, bold, align, tc) => {
           ((z.fillStyle = bg || "#ffffff"), z.fillRect(x, y, w, h), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1));
-          let V = String(txt === null || txt === undefined || txt === "" ? "-" : txt);
-          ((z.fillStyle = tc || f), (z.font = q(V, w - 12, 15, bold ? 700 : 400)), (z.textAlign = align || "center"), (z.textBaseline = "middle"), z.fillText(V, align === "left" ? x + 8 : x + w / 2, y + h / 2));
+          let V = String(txt === null || txt === undefined || txt === "" ? "-" : txt), weight = bold ? 700 : 400, lines = It(V, w - 12, `${weight} 15px ${E}`);
+          z.fillStyle = tc || f; z.textAlign = align || "center"; z.textBaseline = "middle";
+          if (lines.length > 1 && h >= lines.length * 16 + 4) {
+            z.font = `${weight} 15px ${E}`;
+            lines.forEach((line, j) => z.fillText(line, align === "left" ? x + 8 : x + w / 2, y + h / 2 + (j - (lines.length - 1) / 2) * 16));
+          } else { z.font = q(V, w - 12, 15, weight); z.fillText(V, align === "left" ? x + 8 : x + w / 2, y + h / 2); }
         };
         let ptableFor = (list, label) => {
           let nP = list.length,
-            lw = Math.round(c * 0.3),
+            lw = Math.round(c * 0.30),
             vw = Math.floor((c - lw) / nP),
-            hh = 26,
-            rh = 32;
+            hh = 22,
+            rh = 26;
           (cell(i, N, lw, hh, label, d, 700, "left"), list.forEach((p, k) => cell(i + lw + k * vw, N, vw, hh, "Product " + (k + 1), d, 700, "center")), (N += hh));
           reportProductRows(list).forEach(([lab, vals]) => {
             if (!vals) {
               cell(i, N, c, hh, lab, g, 700, "left");
               N += hh;
             } else {
-              cell(i, N, lw, rh, lab, "#ffffff", 600, "left");
-              vals.forEach((v, k) => cell(i + lw + k * vw, N, vw, rh, v, "#ffffff", lab === 'Next shift' ? 700 : 400, "center"));
-              N += rh;
+              let rowH = lab === "Product" ? 38 : rh;
+              cell(i, N, lw, rowH, lab, "#ffffff", 600, "left");
+              vals.forEach((v, k) => cell(i + lw + k * vw, N, vw, rowH, v, "#ffffff", lab === 'Next shift' ? 700 : 400, "center"));
+              N += rowH;
             }
           });
-          (cell(i, N, lw, 34, "TOTAL", o, 700, "left", m),
+          (cell(i, N, lw, 28, "TOTAL", o, 700, "left", m),
             (z.fillStyle = o),
-            z.fillRect(i + lw, N, c - lw, 34),
+            z.fillRect(i + lw, N, c - lw, 28),
             (z.strokeStyle = s),
             (z.lineWidth = 1),
-            z.strokeRect(i + lw + 0.5, N + 0.5, c - lw - 1, 33),
+            z.strokeRect(i + lw + 0.5, N + 0.5, c - lw - 1, 27),
             (z.fillStyle = m),
             (z.font = `700 16px ${E}`),
             (z.textAlign = "center"),
             (z.textBaseline = "middle"),
-            z.fillText(`${ddrums({ products: list })} drums \xB7 ${dtons({ products: list })} ton`, i + lw + (c - lw) / 2, N + 17),
-            (N += 34));
+            z.fillText(`${ddrums({ products: list })} drums \xB7 ${dtons({ products: list })} ton`, i + lw + (c - lw) / 2, N + 14),
+            (N += 28));
         };
         let ptableAll = () => {
-          let SLx = production;
-          SLx.forEach((S, si) => {
-            ptableFor(S.products, SLx.length > 1 || S.number > 1 ? `Production ${S.number} \u2014 ${S.line || "-"}` : "Production");
-            si < SLx.length - 1 && (N += 14);
-          });
+          let SLx = production, oldI = i, oldC = c, gap = 16;
+          for (let start = 0; start < SLx.length; start += 2) {
+            let count = Math.min(2, SLx.length - start), top = N, colC = (oldC - gap * (count - 1)) / count, bottoms = [];
+            for (let j = 0; j < count; j++) {
+              let S = SLx[start + j];
+              i = oldI + j * (colC + gap); c = colC; N = top;
+              let label = SLx.length > 1 ? (S.line || `Production ${S.number}`) : S.number > 1 ? `Production ${S.number} \u2014 ${S.line || "-"}` : "Production";
+              ptableFor(S.products, label);
+              bottoms.push(N);
+            }
+            i = oldI; c = oldC; N = Math.max(...bottoms) + (start + count < SLx.length ? 12 : 0);
+          }
         };
         ft([[
           ["Production line", reportLine(t, production)], ["Date", e.dmy],
@@ -1676,11 +1688,11 @@ Error generating stack: `+a.message+`
           let W = V.length,
             D = c / W,
             et = N;
-          for (let Ct = 0; Ct < W; Ct++) ((z.fillStyle = g), z.fillRect(i + Ct * D, et, D, 28), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + Ct * D + 0.5, et + 0.5, D - 1, 27), (z.fillStyle = f), (z.font = `700 12px ${E}`), (z.textAlign = "center"), (z.textBaseline = "middle"), z.fillText(V[Ct], i + Ct * D + D / 2, et + 14));
-          N += 28;
+          for (let Ct = 0; Ct < W; Ct++) ((z.fillStyle = g), z.fillRect(i + Ct * D, et, D, 22), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + Ct * D + 0.5, et + 0.5, D - 1, 21), (z.fillStyle = f), (z.font = `700 12px ${E}`), (z.textAlign = "center"), (z.textBaseline = "middle"), z.fillText(V[Ct], i + Ct * D + D / 2, et + 11));
+          N += 22;
           for (let Ct of st) {
-            for (let wt = 0; wt < W; wt++) ((z.fillStyle = "#ffffff"), z.fillRect(i + wt * D, N, D, 32), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + wt * D + 0.5, N + 0.5, D - 1, 31), (z.fillStyle = f), (z.font = q(Ct[wt] || "-", D - 14, 15, wt === 0 && A ? 700 : 400)), (z.textAlign = "center"), (z.textBaseline = "middle"), z.fillText(Ct[wt] || "-", i + wt * D + D / 2, N + 16));
-            N += 32;
+            for (let wt = 0; wt < W; wt++) ((z.fillStyle = "#ffffff"), z.fillRect(i + wt * D, N, D, 26), (z.strokeStyle = s), (z.lineWidth = 1), z.strokeRect(i + wt * D + 0.5, N + 0.5, D - 1, 25), (z.fillStyle = f), (z.font = q(Ct[wt] || "-", D - 14, 15, wt === 0 && A ? 700 : 400)), (z.textAlign = "center"), (z.textBaseline = "middle"), z.fillText(Ct[wt] || "-", i + wt * D + D / 2, N + 13));
+            N += 26;
           }
         };
         ((opt.iqf) &&
