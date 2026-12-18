@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="46">
+<meta name="dfr-build" content="47">
 
 <script>
 (function () {
@@ -2550,6 +2550,45 @@ Error generating stack: `+a.message+`
       pailnames: ["IQF CARTON TOMATO", "IQF CARTON STRAWBERRY"],
       machines: ["Evaporator", "Pasteurization", "Filler", "Extraction", "Mixer", "Bag in Box", "Other machine"],
     };
+  function dfrSaveErrorText(err) {
+    var code = err && err.code;
+    if (!code && err && err.name === 'TypeError') code = 'NETWORK_ERROR';
+    if (!code && err && err.name === 'AbortError') code = 'REQUEST_TIMEOUT';
+    if (!code) code = err && err.status ? 'HTTP_' + err.status : 'UNKNOWN_ERROR';
+    var status = err && err.status ? ' (HTTP ' + err.status + ')' : '';
+    return 'Save failed. The change was not saved. Error code: ' + code + status + '.';
+  }
+
+  function DfrSyncCard(props) {
+    var _busy = qt.useState(false), busy = _busy[0], setBusy = _busy[1];
+    var _result = qt.useState(null), result = _result[0], setResult = _result[1];
+    var rows = (Array.isArray(props.records) ? props.records : []).filter(function (r) {
+      var d = String(r && r.date || '').slice(0, 10);
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < '2026-12-15';
+    });
+    var run = function () {
+      if (busy || !rows.length) return;
+      setBusy(true);
+      setResult(null);
+      var sync = window.__DFR_SHEET_SYNC;
+      var task = sync && typeof sync.backfill === 'function'
+        ? sync.backfill(rows)
+        : Promise.resolve({ total: rows.length, sent: 0, skipped: 0, failed: rows.length });
+      Promise.resolve(task).then(setResult).catch(function () {
+        setResult({ total: rows.length, sent: 0, skipped: 0, failed: rows.length });
+      }).then(function () { setBusy(false); });
+    };
+    return (0, h.jsxs)('section', { className: 'sr-sec sr-green', style: { margin: '12px 0' }, children: [
+      (0, h.jsx)('h3', { className: 'sr-h', children: 'Google Sheet backfill · before 15 Dec' }),
+      (0, h.jsxs)('div', { className: 'sr-body', children: [
+        (0, h.jsx)('p', { className: 'sr-note', children: 'Only reports dated before 15 Dec are included. The sheet bridge sends each report with its Firestore document ID.' }),
+        (0, h.jsxs)('p', { className: 'sr-note', children: [rows.length, ' eligible reports'] }),
+        (0, h.jsx)('button', { type: 'button', className: 'sa-btn sa-btn-primary', disabled: busy || !rows.length, onClick: run, children: busy ? 'Sending…' : 'Send old reports to work sheet' }),
+        (0, h.jsx)('p', { className: 'sr-note', style: { marginTop: 10, fontWeight: 600 }, children: result ? 'Sent ' + result.sent + ' · Skipped ' + result.skipped + ' · Failed ' + result.failed : 'Sent — · Skipped — · Failed —' }),
+        (0, h.jsx)('p', { className: 'sr-note', style: { marginTop: 8 }, children: 'Duplicate responses and responses with no rows written are counted as skipped. No report is sent until the admin presses the button.' }),
+      ] }),
+    ] });
+  }
   function $1() {
     let [t, l, e] = fc("shiftreport.draft.v1", vn()),
       a = bu({ ...vn(), ...t, day: "", iqf: { ...vn().iqf, ...(t && t.iqf ? t.iqf : {}) } }),
@@ -2732,8 +2771,8 @@ Error generating stack: `+a.message+`
               setEdkRec(null);
               editTargetRef.current = null;
             })
-            .catch(() => {
-              E("No internet. The change was not saved. Try again.");
+            .catch((err) => {
+              E(dfrSaveErrorText(err));
             })
             .finally(() => {
               editSaveLockRef.current = !1;
@@ -2923,7 +2962,8 @@ Error generating stack: `+a.message+`
                   }),
                 ],
               }),
-                            (0, h.jsx)("p", { className: "sr-note", children: "One choice per line. These become the suggestions in the form. You can still type something else there. The starting items are only examples from one report." }),
+                            (0, h.jsx)(DfrSyncCard, { records: cl }),
+              (0, h.jsx)("p", { className: "sr-note", children: "One choice per line. These become the suggestions in the form. You can still type something else there. The starting items are only examples from one report." }),
               Object.keys(bs).map((q) =>
                 (0, h.jsxs)(
                   "label",
@@ -3256,7 +3296,7 @@ react/cjs/react-jsx-runtime.production.js:
       });
     });
   }
-  function fail(status, msg) { var e = new Error(msg); e.status = status; return e; }
+  function fail(status, msg, code) { var e = new Error(msg); e.status = status; if (code) e.code = code; return e; }
   var NAMEKEY = 'shiftreport.name.v1';
   function currentName() {
     try {
@@ -3375,7 +3415,7 @@ react/cjs/react-jsx-runtime.production.js:
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(toDoc(rec))
     }).then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (res) {
-        if (res.j && res.j.error) throw fail(res.s, res.j.error.message || 'write failed');
+        if (res.j && res.j.error) throw fail(res.s, res.j.error.message || 'write failed', res.j.error.status);
         return true;
       });
   }
@@ -3716,6 +3756,7 @@ react/cjs/react-jsx-runtime.production.js:
   var HIST = 'shiftreport.history.v1';
   var PEND = 'shiftreport.sheet.pending.v1';
   var SENT = 'shiftreport.sheet.sent.v1';
+  var BACKFILL = 'shiftreport.sheet.backfill.ids.v1';
 
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -3872,7 +3913,77 @@ react/cjs/react-jsx-runtime.production.js:
     });
   }
 
-  window.__DFR_SHEET_SYNC = { enqueue: enqueueRevision };
+  function backfill(records) {
+    var rows = (Array.isArray(records) ? records : []).filter(function (r) {
+      var d = String(r && r.date || '').slice(0, 10);
+      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < '2026-12-15';
+    });
+    var result = { total: rows.length, sent: 0, skipped: 0, failed: 0 };
+    if (busy) {
+      result.failed = rows.length;
+      return Promise.resolve(result);
+    }
+    var doneIds = load(BACKFILL, []);
+    if (!Array.isArray(doneIds)) doneIds = [];
+    var seen = Object.create(null);
+    function remember(id, signature, wasSent) {
+      if (doneIds.indexOf(id) < 0) doneIds.push(id);
+      put(BACKFILL, doneIds.slice(-500));
+      if (signature) {
+        if (wasSent) {
+          var sent = load(SENT, []);
+          if (!Array.isArray(sent)) sent = [];
+          if (sent.indexOf(signature) < 0) sent.push(signature);
+          put(SENT, sent.slice(-500));
+        }
+        lastSeen[id] = signature;
+      }
+      put(PEND, load(PEND, []).filter(function (r) { return docId(r) !== id; }));
+    }
+    busy = true;
+    var chain = Promise.resolve();
+    rows.forEach(function (rec) {
+      chain = chain.then(function () {
+        var id = docId(rec);
+        if (!id) { result.failed++; return; }
+        if (seen[id]) { result.skipped++; return; }
+        seen[id] = true;
+        var signature = revisionKey(rec);
+        if (doneIds.indexOf(id) >= 0) {
+          result.skipped++;
+          remember(id, signature, false);
+          return;
+        }
+        if (sentHas(signature)) {
+          result.skipped++;
+          remember(id, signature, true);
+          return;
+        }
+        return post(rec).then(function (res) {
+          if (res && res.ok && Number(res.rows) > 0 && res.duplicate !== true) {
+            result.sent++;
+            remember(id, signature, true);
+          } else if (res && (res.duplicate === true || res.error === 'DUPLICATE_NOT_WRITTEN' || (res.ok && !(Number(res.rows) > 0)))) {
+            result.skipped++;
+            remember(id, signature, false);
+          } else {
+            result.failed++;
+          }
+        }).catch(function () { result.failed++; });
+      });
+    });
+    return chain.then(function () {
+      busy = false;
+      setTimeout(flush, 400);
+      return result;
+    }, function () {
+      busy = false;
+      setTimeout(flush, 400);
+      return result;
+    });
+  }
+
+  window.__DFR_SHEET_SYNC = { enqueue: enqueueRevision, backfill: backfill };
 
   var orig = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function (k, v) {
