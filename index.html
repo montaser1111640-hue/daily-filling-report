@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="45">
+<meta name="dfr-build" content="46">
 
 <script>
 (function () {
@@ -733,11 +733,76 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
 }
 </style>
 
+<script id="dfr-splash-bootstrap">
+(function(){
+  try {
+    var auth = localStorage.getItem('shiftreport.auth.v1') || localStorage.getItem('dfr.acc.auth.v1');
+    if (!auth) document.documentElement.classList.add('dfr-splash-start');
+    if (localStorage.getItem('shiftreport.theme') === 'dark') document.documentElement.classList.add('dark');
+  } catch (e) { document.documentElement.classList.add('dfr-splash-start'); }
+})();
+</script>
+<style id="dfr-splash-style">
+#dfr-launch-splash{position:fixed;inset:0;z-index:100001;display:none;overflow:hidden;place-items:center;pointer-events:none}
+html.dfr-splash-start #dfr-launch-splash{display:grid}
+#dfr-launch-splash .dfr-splash-bg{position:absolute;inset:0;opacity:1;transition:opacity 1.6s cubic-bezier(.22,.61,.36,1);background:radial-gradient(ellipse 56% 36% at 50% 43%,rgba(216,228,210,.13),transparent 90%),radial-gradient(ellipse 88% 55% at 50% 100%,rgba(166,56,47,.08),transparent 85%),linear-gradient(145deg,#0d2c1d 0%,#123a26 57%,#19442d 100%)}
+html.dark #dfr-launch-splash .dfr-splash-bg{background:radial-gradient(ellipse 58% 36% at 50% 43%,rgba(18,58,38,.25),transparent 90%),radial-gradient(ellipse 80% 60% at 50% 100%,rgba(166,56,47,.06),transparent 85%),linear-gradient(145deg,#030806 0%,#07140d 54%,#123a26 100%)}
+#root .dfr-login-glass .sr-logo,#root .dfr-login-glass h3{transition:opacity .32s ease}
+html.dfr-splash-start #root .dfr-login-glass .sr-logo,html.dfr-splash-start #root .dfr-login-glass h3{opacity:0}
+#dfr-launch-splash .dfr-splash-logo{position:relative;z-index:1;width:min(300px,82vw);max-height:60vh;height:auto;object-fit:contain;opacity:1;transform:translateY(0) scale(1);filter:drop-shadow(0 14px 34px rgba(0,0,0,.22));transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
+#dfr-launch-splash.dfr-splash-leaving .dfr-splash-bg{opacity:0}
+#dfr-launch-splash.dfr-splash-leaving .dfr-splash-logo{opacity:0;transform:translateY(-145px) scale(1.04)}
+@media(prefers-reduced-motion:reduce){#dfr-launch-splash .dfr-splash-bg,#dfr-launch-splash .dfr-splash-logo{transition:none!important}}
+</style>
+
 </head>
 
 
 <body>
+<div id="dfr-launch-splash" aria-hidden="true"><div class="dfr-splash-bg"></div><img class="dfr-splash-logo" alt=""></div>
 <div id="root"></div>
+<script id="dfr-splash-controller">
+(function(){
+  var splash=document.getElementById('dfr-launch-splash');
+  var root=document.getElementById('root');
+  if(!splash||!root||!document.documentElement.classList.contains('dfr-splash-start'))return;
+  var splashLogo=splash.querySelector('.dfr-splash-logo');
+  var done=false,pending=false,observer;
+  function end(immediate){
+    if(done)return;
+    done=true;
+    if(observer)observer.disconnect();
+    if(fallbackTimer)window.clearTimeout(fallbackTimer);
+    if(immediate){splash.remove();document.documentElement.classList.remove('dfr-splash-start');return;}
+    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    splash.classList.add('dfr-splash-leaving');
+    window.setTimeout(function(){splash.remove();document.documentElement.classList.remove('dfr-splash-start');},reduced?40:1700);
+  }
+  function check(){
+    if(done||pending)return;
+    var card=root.querySelector('.dfr-login-glass');
+    if(card&&card.getClientRects().length){
+      var original=card.querySelector('.sr-logo img');
+      if(!original){end(false);return;}
+      if(!original.complete||!original.naturalWidth){
+        original.addEventListener('load',check,{once:true});
+        original.addEventListener('error',function(){end(false);},{once:true});
+        return;
+      }
+      splashLogo.src=original.currentSrc||original.src;
+      pending=true;
+      var decoded=typeof splashLogo.decode==='function'?splashLogo.decode().catch(function(){}):Promise.resolve();
+      decoded.then(function(){window.requestAnimationFrame(function(){end(false);});});
+      return;
+    }
+  }
+  var fallbackTimer=window.setTimeout(function(){if(!done&&!root.querySelector('.dfr-login-glass'))end(true);},4000);
+  observer=new MutationObserver(check);
+  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
+  check();
+})();
+</script>
+
 
 <script>
 (function () {
