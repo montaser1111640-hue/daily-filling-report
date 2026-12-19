@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="49">
+<meta name="dfr-build" content="50">
 
 <script>
 (function () {
@@ -2026,8 +2026,8 @@ Error generating stack: `+a.message+`
         ((R.width = cv.cv.width), (R.height = Math.ceil(h * sc)));
         let Rx = R.getContext("2d");
         Rx.fillStyle = "#ffffff"; Rx.fillRect(0, 0, R.width, R.height);
-        Rx.save(); Rx.globalAlpha = 0.07; Rx.drawImage(a, 0, Math.max(0, (h - n * 0.45) / 2 + 55) * sc, R.width, n * 0.45 * sc); Rx.restore();
         Rx.drawImage(cv.cv, 0, 0);
+        Rx.save(); Rx.globalAlpha = 0.12; Rx.drawImage(a, 0, Math.max(0, (h - n * 0.45) / 2) * sc, R.width, n * 0.45 * sc); Rx.restore();
         let blob = await new Promise((z) => R.toBlob((N) => z(N), "image/png"));
         return blob ? { blob: blob, w: R.width, h: R.height } : null;
       };
