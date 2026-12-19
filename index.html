@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="47">
+<meta name="dfr-build" content="48">
 
 <script>
 (function () {
@@ -1040,7 +1040,7 @@ Error generating stack: `+a.message+`
     var live = liveSecs(r), flat = [];
     live.forEach(function (x) { flat = flat.concat(x.products); });
     if (!flat.length) flat = [{}];
-    var o = { ...r, sections: live, products: flat, line: live[0] ? live[0].line : r.line };
+    var o = { ...r, day: ra(r.date).day, sections: live, products: flat, line: live[0] ? live[0].line : r.line };
     var p = flat[0] || {};
     for (var k of PF) o[k] = p[k];
     return o;
@@ -1537,7 +1537,7 @@ Error generating stack: `+a.message+`
                   className: "sr-grid",
                   children: [
                     (0, h.jsx)(H, { label: "Production line", value: S.line, list: "dl-lines", onChange: (u) => setLine(si, u) }),
-                    (0, h.jsx)(H, { label: "Date", type: "date", value: t.date, onChange: (u) => l({ ...t, date: u, day: "" }) }),
+                    (0, h.jsx)(H, { label: "Date", type: "date", value: t.date, onChange: (u) => l({ ...t, date: u, day: ra(u).day }) }),
                     (0, h.jsx)(H, { label: "Day", value: a.day, auto: !0 }),
                     (0, h.jsx)(H, { label: "Shift", list: "dl-shifts", value: t.shift, onChange: (u) => n("shift", u) }),
                   ],
@@ -2591,7 +2591,7 @@ Error generating stack: `+a.message+`
   }
   function $1() {
     let [t, l, e] = fc("shiftreport.draft.v1", vn()),
-      a = bu({ ...vn(), ...t, day: "", iqf: { ...vn().iqf, ...(t && t.iqf ? t.iqf : {}) } }),
+      a = bu({ ...vn(), ...t, day: ra((t && t.date) || "").day, iqf: { ...vn().iqf, ...(t && t.iqf ? t.iqf : {}) } }),
       [n, u, i] = fc("shiftreport.history.v1", []),
       [c, f] = fc("shiftreport.lists.v1", sc),
       [shL, setShL] = (0, qt.useState)(null),
@@ -3838,12 +3838,23 @@ react/cjs/react-jsx-runtime.production.js:
     return Promise.resolve('');
   }
 
+  function sheetDay(dateValue) {
+    var m = String(dateValue == null ? '' : dateValue).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    var y = Number(m[1]), month = Number(m[2]) - 1, day = Number(m[3]);
+    var date = new Date(y, month, day);
+    if (date.getFullYear() !== y || date.getMonth() !== month || date.getDate() !== day) return '';
+    return date.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+
   function post(rec) {
+    var record = rec && typeof rec === 'object' ? Object.assign({}, rec) : {};
+    record.day = sheetDay(record.date);
     return token().then(function (tok) {
       return fetch(SHEET_URL, {
         method: 'POST', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ secret: SHEET_SECRET, token: tok, id: docId(rec), record: rec })
+        body: JSON.stringify({ secret: SHEET_SECRET, token: tok, id: docId(record), record: record })
       }).then(function (r) {
         return r.text().then(function (txt) {
           if (!r.ok) return { error: 'HTTP_ERROR', httpStatus: r.status };
