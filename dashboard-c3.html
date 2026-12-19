@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261217T175500Z-c3ro02">
+<meta name="dfr-build" content="20261219T053500Z-c3bd05">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -1126,8 +1126,9 @@ html.dark .b-b .bar{background:#3a4a40}
     });
     (state.manual || []).forEach(function (m) {
       if (!m || !inPeriod({ date: m.date }, state.period)) return;
-      if (!m.machine && !m.from) return;
-      out.stops.push({ machine: (m.machine || '').trim() || 'Unassigned', type: (m.type || '').trim(),
+      /* C3_MERGE: a manual breakdown counts like any other, even when only a note was typed */
+      if (!m.machine && !m.spot && !m.type && !m.from) return;
+      out.stops.push({ id: m.id || '', machine: (m.machine || '').trim() || 'Unassigned', type: (m.type || '').trim(),
         spot: (m.spot || '').trim(), date: m.date || '', shift: m.shift || '',
         mins: stopMins(m), manual: true });
     });
@@ -1261,7 +1262,7 @@ html.dark .b-b .bar{background:#3a4a40}
     'No reports yet': 'مفيش تقارير لسه',
     'No reports in this period': 'مفيش تقارير في الفترة دي',
     'No stops were recorded in this period.': 'مفيش وقفات مسجلة في الفترة دي.',
-    'Stops per machine': 'الوقفات حسب الماكينة',
+    'Stops per reason': 'الوقفات حسب السبب',
     'Top causes of stoppage': 'أكتر أسباب الوقفات',
     'Downtime per day': 'التوقف يوم بيوم',
     'Every stop': 'كل وقفة',
@@ -1269,7 +1270,7 @@ html.dark .b-b .bar{background:#3a4a40}
     'Drums by drum type': 'البراميل حسب نوع البرميل',
     'Drums by product type': 'البراميل حسب نوع المنتج',
     'Drums per month': 'البراميل شهر بشهر',
-    'Stoppage time by machine': 'وقت التوقف حسب الماكينة',
+    'Stoppage time by reason': 'وقت التوقف حسب السبب',
     'Loading': 'بيحمّل',
     'Cannot reach the cloud': 'مش قادر أوصل للسحابة',
     'Sign in first': 'سجّل دخول الأول',
@@ -1289,7 +1290,7 @@ html.dark .b-b .bar{background:#3a4a40}
     'Products come from the production rows of each saved report.': 'المنتجات جاية من صفوف الإنتاج في كل تقرير محفوظ.',
     'The line ran slower than the standard speed for this product.': 'الخط مشي أبطأ من السرعة القياسية للمنتج ده.',
     'Reading the saved reports…': 'بيقرا التقارير المحفوظة…',
-    'Other machines (': 'ماكينات تانية (',
+    'Other reasons (': 'أسباب تانية (',
     'Other types (': 'أنواع تانية (',
     'Longest stop': 'أطول وقفة',
     'Production · since 1 jan': 'الإنتاج · من أول يناير',
@@ -1317,7 +1318,7 @@ html.dark .b-b .bar{background:#3a4a40}
     'Add a breakdown': 'إضافة عطل',
     'Added by hand, not from a report.': 'مضاف بإيدك، مش من تقرير.',
     'Nothing added by hand yet.': 'لسه مفيش حاجة مضافة بإيدك.',
-    'Machine': 'الماكينة',
+    'Reason': 'السبب',
     'Type': 'النوع',
     'From': 'من',
     'To': 'إلى',
@@ -1331,14 +1332,19 @@ html.dark .b-b .bar{background:#3a4a40}
     'Electrical': 'كهربائي',
     'Mechanical': 'ميكانيكي',
     'Other': 'أخرى',
-    'Other machine': 'ماكينة تانية',
+    'Other reason': 'سبب تاني',
+    'Other machine': 'سبب تاني',
     'Bag in Box': 'باج إن بوكس',
     'Evaporator': 'المبخر',
     'Pasteurization': 'البسترة',
     'Filler': 'التعبئة',
     'Extraction': 'الاستخلاص',
     'Mixer': 'الخلاط',
-    'Enter the machine, the date and the times.': 'اكتب الماكينة والتاريخ والوقت.',
+    'No Fruit Supply': 'توريد الثمار',
+    'Unassigned': 'بدون سبب',
+    'Add a breakdown by hand': 'أضف عطل بإيدك',
+    'Counts with the report stops in the same totals.': 'بيتحسب مع أعطال التقارير في نفس الإجمالي.',
+    'Enter the reason, the date and the times.': 'اكتب السبب والتاريخ والوقت.',
     'Could not save. Try again.': 'مش قادر أحفظ. جرّب تاني.',
     'Delete this breakdown?': 'تحذف العطل ده؟',
     'Top causes': 'أكتر الأسباب',
@@ -1437,7 +1443,7 @@ html.dark .b-b .bar{background:#3a4a40}
   var DR = ['برميل', 'برميلين', 'براميل', 'برميل'];
 
   var RULES = [
-    [/^(\d+) machines? · (\d+) stops?$/, function (m, a, b) { return a + ' ماكينة · ' + b + ' وقفة'; }],
+    [/^(\d+) reasons? · (\d+) stops?$/, function (m, a, b) { return a + ' سبب · ' + b + ' وقفة'; }],
     [/^(\d+) stops? · ([\dhm ]+)$/, function (m, a, b) { return a + ' وقفة · ' + b; }],
     [/^Longest stop (.+) · average (.+) · (\d+) reports?$/, 'أطول وقفة $1 · المتوسط $2 · $3 تقرير'],
     [/^(\d+) shown$/, '$1 ظاهر'],
@@ -1961,7 +1967,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       if (i < 4) segs.push({ label: r.name, v: r.mins, val: hhmm(r.mins), c: 'dn' + (i + 1) });
       else { rest += r.mins; restN++; }
     });
-    if (restN) segs.push({ label: 'Other machines (' + restN + ')', v: rest, val: hhmm(rest), c: 'dn6' });
+    if (restN) segs.push({ label: 'Other reasons (' + restN + ')', v: rest, val: hhmm(rest), c: 'dn6' });
     return segs;
   }
 
@@ -2559,7 +2565,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       date: g('mDate'), machine: g('mMachine'), type: g('mType'),
       shift: g('mShift'), from: g('mFrom'), to: g('mTo'), spot: g('mSpot')
     };
-    if (!o.machine || !o.date || !o.from || !o.to) { alert(trText('Enter the machine, the date and the times.')); return; }
+    if (!o.machine || !o.date || !o.from || !o.to) { alert(trText('Enter the reason, the date and the times.')); return; }
     var list = state.manual.filter(function (x) { return x.id !== o.id; });
     list.push(o);
     state.manual = list;
@@ -2835,18 +2841,17 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 
   function manualCard() {
     if (C3_READ_ONLY) return c3RoCard();
-    var rows = (state.manual || []).filter(entryInPeriod).sort(function (x, y) { return (y.date || '').localeCompare(x.date || ''); });
     var body = '';
     if (state.mForm) {
       var f = state.mForm;
-      var machines = ['Evaporator', 'Pasteurization', 'Filler', 'Bag in Box', 'Extraction', 'Mixer', 'Other machine'];
+      var machines = ['Evaporator', 'Pasteurization', 'Filler', 'Bag in Box', 'Extraction', 'Mixer', 'No Fruit Supply', 'Other machine'];
       var types = ['Electrical', 'Mechanical', 'Other'];
       body += '<div class="m-form">' +
         '<div><label>' + trText('Date') + '</label><input id="mDate" type="date" value="' + esc(f.date || '') + '"></div>' +
         '<div><label>' + trText('Shift') + '</label><select id="mShift">' +
         ['Morning', 'Night'].map(function (m) { return '<option value="' + m + '"' + (f.shift === m ? ' selected' : '') + '>' + trText(m) + '</option>'; }).join('') +
         '</select></div>' +
-        '<div><label>' + trText('Machine') + '</label><select id="mMachine">' +
+        '<div><label>' + trText('Reason') + '</label><select id="mMachine">' +
         machines.map(function (m) { return '<option value="' + esc(m) + '"' + (f.machine === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') +
         '</select></div>' +
         '<div><label>' + trText('Type') + '</label><select id="mType">' +
@@ -2859,22 +2864,10 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         '<button type="button" class="m-btn m-btn-main" data-manual-save="1">' + trText('Save') + '</button>' +
         '<button type="button" class="m-btn" data-manual-cancel="1">' + trText('Cancel') + '</button></div>';
     } else {
-      body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-manual-add="1">+ ' + trText('Add a breakdown') + '</button></div>';
+      body += '<div style="padding:0 14px 14px"><button type="button" class="m-btn m-btn-main" data-manual-add="1">+ ' +
+        trText('Add a breakdown') + '</button></div>';
     }
-    body += '<div class="b-causes">';
-    if (!rows.length) {
-            body += '<div class="b-cause" style="grid-template-columns:1fr"><span>' + trText('Nothing saved in this period.') +
-        '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + trText('Entries saved in other periods are not listed here; change the period to see them.') + '</span></span></div>';
-    }
-    rows.forEach(function (m) {
-      body += '<div class="b-cause"><span><b>' + esc(m.machine || '\u2014') + '</b><span class="m-badge">' + trText('manual') + '</span><br>' +
-        '<span style="font-size:11.5px;color:var(--ds-ink-2)">' + esc(m.spot || m.type || trText('no note')) + '</span></span>' +
-        '<span class="meta">' + hhmm(stopMins(m)) + '<br><span style="font-size:11px;color:var(--ds-ink-2)">' + esc(fmtDate(m.date)) + (m.shift ? ' &middot; ' + esc(trText(m.shift)) : '') + ' &middot; ' + esc(m.from) + '\u2013' + esc(m.to) + '</span>' +
-        '<br><button type="button" class="m-btn" data-manual-edit="' + esc(m.id) + '">' + trText('Edit') + '</button>' +
-        '<button type="button" class="m-btn" data-manual-del="' + esc(m.id) + '">' + trText('Delete') + '</button></span></div>';
-    });
-    body += '</div>';
-    return card('Manual breakdowns', trText('Added by hand, not from a report.'), body);
+    return card(trText('Add a breakdown by hand'), trText('Counts with the report stops in the same totals.'), body);
   }
 
   function breakdowns() {
@@ -2886,7 +2879,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var h = '<section class="b-hero"><div class="eyebrow">Downtime &middot; ' + periodLabel(state.period) + '</div>' +
       '<div class="b-big"><span class="n">' + hhmm(totalM) + '</span></div>' +
       '<div class="b-sub"><b>' + a.stops.length + '</b><span>stops</span><span class="sep">|</span><span>' + causesList.length + ' cause' + (causesList.length === 1 ? '' : 's') + '</span></div>' +
-      '<p class="note">' + (a.stops.length ? 'Longest stop ' + hhmm(Math.max.apply(null, a.stops.map(function (s) { return s.mins; }))) + ' &middot; average ' + hhmm(totalM / a.stops.length) + ' &middot; ' : '') + a.reports + ' report' + (a.reports === 1 ? '' : 's') + '</p></section>';
+      '<p class="note">' + (a.stops.length ? 'Longest stop ' + hhmm(Math.max.apply(null, a.stops.map(function (s) { return s.mins; }))) + ' &middot; average ' + hhmm(totalM / Math.max(1, a.stops.filter(function (x) { return x.mins > 0; }).length)) + ' &middot; ' : '') + a.reports + ' report' + (a.reports === 1 ? '' : 's') + '</p></section>';
 
     if (!state.recs.length) {
       h += manualCard();
@@ -2897,18 +2890,18 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     h += manualCard();
 
     if (mach.length) {
-      h += card('Stoppage time by machine', mach.length + ' machine' + (mach.length === 1 ? '' : 's') + ' &middot; ' + a.stops.length + ' stop' + (a.stops.length === 1 ? '' : 's'),
+      h += card('Stoppage time by reason', mach.length + ' reason' + (mach.length === 1 ? '' : 's') + ' &middot; ' + a.stops.length + ' stop' + (a.stops.length === 1 ? '' : 's'),
         donut(machSegs(mach), hhmm(totalM), 'stopped'));
       h += downtimeTrend();
       h += card('Top causes', causesList.length + ' cause' + (causesList.length === 1 ? '' : 's'), causes(causesList, 5));
       var rows = a.stops.slice().sort(function (x, y) { return (y.date || '').localeCompare(x.date || '') || y.mins - x.mins; });
       h += card('Every stop', rows.length + ' shown',
         '<div class="b-causes">' + rows.map(function (s) {
-          return '<div class="b-cause"><span><b>' + esc(s.machine) + '</b>' + (s.manual ? '<span class="m-badge">' + trText('manual') + '</span>' : '') + '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + esc(s.spot || s.type || 'no note') + '</span></span>' +
-            '<span class="meta">' + hhmm(s.mins) + '<br><span style="font-size:11px;color:var(--ds-ink-2)">' + esc(s.date) + (s.shift ? ' &middot; Shift ' + esc(s.shift) : '') + '</span></span></div>';
+          return '<div class="b-cause"><span><b>' + esc(s.manual ? (s.machine || s.spot || '\u2014') : s.machine) + '</b>' + (s.manual ? '<span class="m-badge">' + trText('manual') + '</span>' : '') + '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + esc(s.manual ? (s.machine ? (s.spot || s.type || 'no note') : (s.type || 'no note')) : (s.spot || s.type || 'no note')) + '</span></span>' +
+            '<span class="meta">' + (s.mins ? hhmm(s.mins) : '\u2014') + '<br><span style="font-size:11px;color:var(--ds-ink-2)">' + esc(s.date) + (s.shift ? ' &middot; Shift ' + esc(s.shift) : '') + '</span>' + (s.manual ? '<br><button type="button" class="m-btn" data-manual-edit="' + esc(s.id) + '">' + trText('Edit') + '</button>' + '<button type="button" class="m-btn" data-manual-del="' + esc(s.id) + '">' + trText('Delete') + '</button>' : '') + '</span></div>';
         }).join('') + '</div>');
     } else {
-      h += card('Stops per machine', 'none', '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>No stops were recorded in this period.</span></div></div>');
+      h += card('Stops per reason', 'none', '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>No stops were recorded in this period.</span></div></div>');
     }
     return h;
   }
