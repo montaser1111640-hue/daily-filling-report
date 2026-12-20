@@ -1,7 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="51">
+<meta name="dfr-build" content="52">
+<script>
+(function () {
+  try {
+    var auth = JSON.parse(localStorage.getItem('dfr.acc.auth.v1') || 'null');
+    if (auth && (auth.idToken || auth.refreshToken)) document.documentElement.setAttribute('data-dfr-auth-gate', 'pending');
+  } catch (e) {}
+})();
+</script>
+<style>
+html[data-dfr-auth-gate="pending"] body { visibility: hidden !important; }
+</style>
+
 
 <script>
 (function () {
@@ -933,6 +945,7 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
     if (!f) return '';
     if (f.stringValue !== undefined) return f.stringValue;
     if (f.integerValue !== undefined) return f.integerValue;
+    if (f.booleanValue !== undefined) return f.booleanValue;
     return '';
   }
   function meDoc() {
@@ -944,16 +957,17 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
         var un = has ? val(d, 'username') : '';
         var st = has ? (val(d, 'status') || 'pending') : 'pending';
         var rl = has ? (val(d, 'role') || 'engineer') : 'engineer';
-        if (has && un) return { uid: a.uid, name: nm, username: un, status: st, role: rl };
+        var accessBlocked = has && val(d, 'accessBlocked') === true;
+        if (has && un) return { uid: a.uid, name: nm, username: un, status: st, role: rl, accessBlocked: accessBlocked };
         var mail = claim(a.idToken, 'email');
         var guess = String(un || (mail ? mail.split('@')[0] : '') || '').trim().toLowerCase();
         if (has) {
           // The doc exists (the name push creates one). Only fill the missing
           // username, never touch the name, the role or the status.
-          if (!guess) return { uid: a.uid, name: nm, username: '', status: st, role: rl };
+          if (!guess) return { uid: a.uid, name: nm, username: '', status: st, role: rl, accessBlocked: accessBlocked };
           return fsPatch('users/' + encodeURIComponent(a.uid), { username: { stringValue: guess } })
-            .then(function () { return { uid: a.uid, name: nm, username: guess, status: st, role: rl }; })
-            .catch(function () { return { uid: a.uid, name: nm, username: '', status: st, role: rl }; });
+            .then(function () { return { uid: a.uid, name: nm, username: guess, status: st, role: rl, accessBlocked: accessBlocked }; })
+            .catch(function () { return { uid: a.uid, name: nm, username: '', status: st, role: rl, accessBlocked: accessBlocked }; });
         }
         // No doc at all: create one as pending. Create only, so an existing
         // account can never be overwritten.
@@ -968,11 +982,12 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
           username: { stringValue: guess },
           status: { stringValue: 'pending' },
           role: { stringValue: 'engineer' },
+          accessBlocked: { booleanValue: false },
           createdAt: { stringValue: new Date().toISOString() }
         }).then(function () {
-          return { uid: a.uid, name: who, username: guess, status: 'pending', role: 'engineer' };
+          return { uid: a.uid, name: who, username: guess, status: 'pending', role: 'engineer', accessBlocked: false };
         }).catch(function () {
-          return { uid: a.uid, name: '', username: '', status: 'none', role: 'engineer' };
+          return { uid: a.uid, name: '', username: '', status: 'none', role: 'engineer', accessBlocked: false };
         });
       });
     });
@@ -1000,6 +1015,7 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
             username: { stringValue: String(u).trim().toLowerCase() },
             status: { stringValue: 'pending' },
             role: { stringValue: 'engineer' },
+            accessBlocked: { booleanValue: false },
             createdAt: { stringValue: new Date().toISOString() }
           });
         });
@@ -1011,11 +1027,12 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
       return fsGet('users?pageSize=200').then(function (j) {
         return ((j && j.documents) || []).filter(function (d) { return !!(val(d, 'username') || val(d, 'name')); }).map(function (d) {
           return { uid: d.name.split('/').pop(), name: val(d, 'name'), username: val(d, 'username'),
-                   status: val(d, 'status') || 'pending', role: val(d, 'role') || 'engineer' };
+                   status: val(d, 'status') || 'pending', role: val(d, 'role') || 'engineer', accessBlocked: val(d, 'accessBlocked') === true };
         });
       });
     },
     setStatus: function (uid, st) { return fsPatch('users/' + encodeURIComponent(uid), { status: { stringValue: st } }); },
+    setAccessBlocked: function (uid, blocked) { return fsPatch('users/' + encodeURIComponent(uid), { accessBlocked: { booleanValue: !!blocked } }); },
     rename: function (uid, nm) { return fsPatch('users/' + encodeURIComponent(uid), { name: { stringValue: String(nm).trim().slice(0, 40) } }); }
   };
 })();
@@ -2404,6 +2421,8 @@ Error generating stack: `+a.message+`
     let act = (uid, kind, val) => {
       let pr = kind === "approve" ? window.__DFR_ACC.setStatus(uid, "approved")
         : kind === "reject" ? window.__DFR_ACC.setStatus(uid, "pending")
+        : kind === "block" ? window.__DFR_ACC.setAccessBlocked(uid, true)
+        : kind === "unblock" ? window.__DFR_ACC.setAccessBlocked(uid, false)
         : window.__DFR_ACC.rename(uid, val);
       pr.then(() => load()).catch(() => setErr("\u0645\u0644\u0641\u0634. \u062c\u0631\u0628 \u062a\u0627\u0646\u064a."));
     };
@@ -2412,12 +2431,13 @@ Error generating stack: `+a.message+`
     let row = (r) => (0, h.jsxs)("div", { className: "sr-hrow", children: [
       (0, h.jsxs)("div", { children: [
         (0, h.jsxs)("strong", { children: [r.name || "-", " ", (0, h.jsx)("span", { className: "sr-note", children: "\u00b7 " + (r.username || "-") })] }),
-        (0, h.jsxs)("div", { className: "sr-note", children: [r.status === "approved" ? "\u0645\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647" : "\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629", r.role === "admin" ? " \u00b7 \u0623\u062f\u0645\u0646" : ""] }),
+        (0, h.jsxs)("div", { className: "sr-note", children: [r.accessBlocked ? "\u062d\u0638\u0631 \u0627\u0644\u062f\u062e\u0648\u0644" : r.status === "approved" ? "\u0645\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647" : "\u0645\u0633\u062a\u0646\u064a \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629", r.role === "admin" ? " \u00b7 \u0623\u062f\u0645\u0646" : ""] }),
       ] }),
       (0, h.jsxs)("div", { className: "sr-hb", children: [
         r.status !== "approved"
           ? (0, h.jsx)(Ze, { variant: "primary", compact: !0, onClick: () => act(r.uid, "approve"), children: "\u0645\u0648\u0627\u0641\u0642\u0629" })
           : (0, h.jsx)(Ze, { variant: "secondary", compact: !0, onClick: () => act(r.uid, "reject"), children: "\u0625\u064a\u0642\u0627\u0641" }),
+        r.role !== "admin" ? (0, h.jsx)(Ze, { variant: r.accessBlocked ? "primary" : "ghost", compact: !0, onClick: () => act(r.uid, r.accessBlocked ? "unblock" : "block"), children: r.accessBlocked ? "\u0627\u0644\u0633\u0645\u0627\u062d \u0628\u0627\u0644\u062f\u062e\u0648\u0644" : "\u062d\u0638\u0631 \u0627\u0644\u062f\u062e\u0648\u0644" }) : null,
         (0, h.jsx)(Ze, { variant: "ghost", compact: !0, onClick: () => { let v = window.prompt("\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u062c\u062f\u064a\u062f", r.name || ""); if (v && v.trim()) act(r.uid, "rename", v); }, children: "\u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0627\u0633\u0645" }),
       ] }),
     ] }, r.uid);
@@ -2671,19 +2691,28 @@ Error generating stack: `+a.message+`
       [acc, setAcc] = (0, qt.useState)(null),
       accCheck = (0, qt.useEffect)(function () {
         let live = !0;
+        let revealAfterAccountCheck = function () {
+          document.documentElement.removeAttribute("data-dfr-auth-gate");
+        };
         let check = function () {
-          if (!window.__DFR_ACC) { setAcc({ stage: "out" }); return; }
+          if (!window.__DFR_ACC) { revealAfterAccountCheck(); setAcc({ stage: "out" }); return; }
           window.__DFR_ACC.me()
             .then(function (m) {
               if (!live) return;
-              if (!m) { setAcc({ stage: "out" }); return; }
+              if (!m) { revealAfterAccountCheck(); setAcc({ stage: "out" }); return; }
+              if (m.accessBlocked === true) {
+                var missingPath = new URL("__account_access_blocked__", window.location.href);
+                window.location.replace(missingPath.href);
+                return;
+              }
+              revealAfterAccountCheck();
               if (m.status === "approved") {
                 (setEngName(m.name || ""), setNameAsk(!1), setAdm(m.role === "admin"), setAcc({ stage: "in", me: m }));
               } else {
                 setAcc({ stage: "pending", me: m });
               }
             })
-            .catch(function () { if (live) setAcc({ stage: "out" }); });
+            .catch(function () { if (live) { revealAfterAccountCheck(); setAcc({ stage: "out" }); } });
         };
         check();
         let onAcc = function () { check(); };
@@ -4140,3 +4169,4 @@ react/cjs/react-jsx-runtime.production.js:
 </script>
 </body>
 </html>
+
