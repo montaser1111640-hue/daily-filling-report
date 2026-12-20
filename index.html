@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="50">
+<meta name="dfr-build" content="51">
 
 <script>
 (function () {
@@ -738,72 +738,105 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
 <script id="dfr-splash-bootstrap">
 (function(){
   try {
-    var auth = localStorage.getItem('shiftreport.auth.v1') || localStorage.getItem('dfr.acc.auth.v1');
-    if (!auth) document.documentElement.classList.add('dfr-splash-start');
     if (localStorage.getItem('shiftreport.theme') === 'dark') document.documentElement.classList.add('dark');
-  } catch (e) { document.documentElement.classList.add('dfr-splash-start'); }
+  } catch (_) {}
 })();
 </script>
-<style id="dfr-splash-style">
-#dfr-launch-splash{position:fixed;inset:0;z-index:100001;display:none;overflow:hidden;place-items:center;pointer-events:none}
-html.dfr-splash-start #dfr-launch-splash{display:grid}
-#dfr-launch-splash .dfr-splash-bg{position:absolute;inset:0;opacity:1;transition:opacity 1.6s cubic-bezier(.22,.61,.36,1);background:radial-gradient(ellipse 56% 36% at 50% 43%,rgba(216,228,210,.13),transparent 90%),radial-gradient(ellipse 88% 55% at 50% 100%,rgba(166,56,47,.08),transparent 85%),linear-gradient(145deg,#0d2c1d 0%,#123a26 57%,#19442d 100%)}
-html.dark #dfr-launch-splash .dfr-splash-bg{background:radial-gradient(ellipse 58% 36% at 50% 43%,rgba(18,58,38,.25),transparent 90%),radial-gradient(ellipse 80% 60% at 50% 100%,rgba(166,56,47,.06),transparent 85%),linear-gradient(145deg,#030806 0%,#07140d 54%,#123a26 100%)}
-#root .dfr-login-glass .sr-logo,#root .dfr-login-glass h3{transition:opacity .32s ease}
-html.dfr-splash-start #root .dfr-login-glass .sr-logo,html.dfr-splash-start #root .dfr-login-glass h3{opacity:0}
-#dfr-launch-splash .dfr-splash-logo{position:relative;z-index:1;width:min(300px,82vw);max-height:60vh;height:auto;object-fit:contain;opacity:1;transform:translateY(0) scale(1);filter:drop-shadow(0 14px 34px rgba(0,0,0,.22));transition:opacity 1.6s cubic-bezier(.22,.61,.36,1),transform 1.6s cubic-bezier(.22,.61,.36,1)}
-#dfr-launch-splash.dfr-splash-leaving .dfr-splash-bg{opacity:0}
-#dfr-launch-splash.dfr-splash-leaving .dfr-splash-logo{opacity:0;transform:translateY(-145px) scale(1.04)}
-@media(prefers-reduced-motion:reduce){#dfr-launch-splash .dfr-splash-bg,#dfr-launch-splash .dfr-splash-logo{transition:none!important}}
+<style id="dfr-opening-splash-css">
+  body.dfr-opening-active { overflow: hidden !important; }
+  body.dfr-opening-active #root img[alt="Great Foods Concentrates"] {
+    opacity: 0 !important;
+  }
+  #dfr-opening-splash {
+    position: fixed; inset: 0; z-index: 2147483647;
+    pointer-events: none; overflow: hidden; background: transparent;
+  }
+  #dfr-opening-bg {
+    position: absolute; inset: 0; background: #123a26;
+    opacity: 1; animation: dfr-opening-bg 2.8s linear both;
+    will-change: opacity;
+  }
+  #dfr-opening-circle {
+    position: absolute; left: 50%; top: 42.4%;
+    width: min(320px, 84vw); height: min(320px, 84vw);
+    border-radius: 50%; background: #f5efe1;
+    transform: translate3d(-50%, -50%, 0) scale(.015);
+    transform-origin: center; will-change: transform;
+    animation: dfr-opening-circle 2.8s cubic-bezier(.2, .78, .22, 1) both;
+  }
+  #dfr-opening-logo {
+    position: absolute; left: 50%; top: 42.4%; display: block;
+    width: min(250px, 68vw); height: auto; max-width: none;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    clip-path: circle(0 at 50% 50%);
+    will-change: transform, clip-path;
+    animation: dfr-opening-mark 2.8s linear both;
+  }
+  #dfr-opening-splash.dfr-opening-ending { opacity: 0; transition: opacity 220ms linear; }
+  @keyframes dfr-opening-bg {
+    0%, 50% { opacity: 1; }
+    80%, 100% { opacity: 0; }
+  }
+  @keyframes dfr-opening-circle {
+    0% { transform: translate3d(-50%, -50%, 0) scale(.015); }
+    35% { transform: translate3d(-50%, -50%, 0) scale(1); }
+    52%, 100% { transform: translate3d(-50%, -50%, 0) scale(6); }
+  }
+  @keyframes dfr-opening-mark {
+    0% {
+      clip-path: circle(0 at 50% 50%);
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+    10% { clip-path: circle(18% at 50% 50%); }
+    35%, 52% {
+      clip-path: circle(80% at 50% 50%);
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+    76%, 100% {
+      clip-path: circle(80% at 50% 50%);
+      transform: translate3d(-50%, calc(-50% - 10.7vh), 0) scale(.872);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #dfr-opening-bg, #dfr-opening-circle, #dfr-opening-logo { animation: none !important; }
+  }
 </style>
 
 </head>
 
 
 <body>
-<div id="dfr-launch-splash" aria-hidden="true"><div class="dfr-splash-bg"></div><img class="dfr-splash-logo" alt=""></div>
-<div id="root"></div>
-<script id="dfr-splash-controller">
-(function(){
-  var splash=document.getElementById('dfr-launch-splash');
-  var root=document.getElementById('root');
-  if(!splash||!root||!document.documentElement.classList.contains('dfr-splash-start'))return;
-  var splashLogo=splash.querySelector('.dfr-splash-logo');
-  var done=false,pending=false,observer;
-  function end(immediate){
-    if(done)return;
-    done=true;
-    if(observer)observer.disconnect();
-    if(fallbackTimer)window.clearTimeout(fallbackTimer);
-    if(immediate){splash.remove();document.documentElement.classList.remove('dfr-splash-start');return;}
-    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    splash.classList.add('dfr-splash-leaving');
-    window.setTimeout(function(){splash.remove();document.documentElement.classList.remove('dfr-splash-start');},reduced?40:1700);
+<div id="dfr-opening-splash" aria-hidden="true" style="display:none">
+  <div id="dfr-opening-bg"><div id="dfr-opening-circle"></div></div>
+  <img id="dfr-opening-logo" src="dfr-splash-logo.png" alt="" decoding="async" fetchpriority="high">
+</div>
+<script id="dfr-opening-splash-js">
+(function () {
+  var splash = document.getElementById('dfr-opening-splash');
+  if (!splash) return;
+  var reduced = false, seen = false;
+  try { reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) {}
+  try {
+    seen = sessionStorage.getItem('dfr-opening-splash-seen-v51') === '1';
+    if (!seen && !reduced) sessionStorage.setItem('dfr-opening-splash-seen-v51', '1');
+  } catch (_) {}
+  if (seen || reduced) { splash.remove(); return; }
+  document.body.classList.add('dfr-opening-active');
+  splash.style.display = 'block';
+  var finished = false;
+  function finish() {
+    if (finished) return;
+    finished = true;
+    splash.classList.add('dfr-opening-ending');
+    window.setTimeout(function () {
+      document.body.classList.remove('dfr-opening-active');
+      if (splash.parentNode) splash.parentNode.removeChild(splash);
+    }, 240);
   }
-  function check(){
-    if(done||pending)return;
-    var card=root.querySelector('.dfr-login-glass');
-    if(card&&card.getClientRects().length){
-      var original=card.querySelector('.sr-logo img');
-      if(!original){end(false);return;}
-      if(!original.complete||!original.naturalWidth){
-        original.addEventListener('load',check,{once:true});
-        original.addEventListener('error',function(){end(false);},{once:true});
-        return;
-      }
-      splashLogo.src=original.currentSrc||original.src;
-      pending=true;
-      var decoded=typeof splashLogo.decode==='function'?splashLogo.decode().catch(function(){}):Promise.resolve();
-      decoded.then(function(){window.requestAnimationFrame(function(){end(false);});});
-      return;
-    }
-  }
-  var fallbackTimer=window.setTimeout(function(){if(!done&&!root.querySelector('.dfr-login-glass'))end(true);},4000);
-  observer=new MutationObserver(check);
-  observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
-  check();
+  window.setTimeout(finish, 2600);
 })();
 </script>
+<div id="root"></div>
 
 
 <script>
