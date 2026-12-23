@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="53">
+<meta name="dfr-build" content="54">
 <script>
 (function () {
   try {
@@ -860,6 +860,7 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
   var PROJ = "dfr-report";
   var FS = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents/';
   var AK = 'dfr.acc.auth.v1';
+  var RESET_URL = 'https://script.google.com/macros/s/AKfycbyMxnzKNjwy2YZwbKaQJPIPi7smnkQWRBZPL6Mdt4KI9zhJzU9ZhSxmfiRwR1yh8m5rGg/exec';
   var AUTH = null;
   try { var raw = localStorage.getItem(AK); if (raw) AUTH = JSON.parse(raw); } catch (e) {}
   function put(a) { AUTH = a; try { localStorage.setItem(AK, JSON.stringify(a)); } catch (e) {} }
@@ -1026,6 +1027,19 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
     me: meDoc,
     session: ensure,
     signOut: function () { wipe(); },
+    resetPassword: function (uid) {
+      return ensure().then(function (a) {
+        if (!a || !a.idToken) throw new Error('NO_SESSION');
+        return fetch(RESET_URL, {
+          method: 'POST', redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ idToken: a.idToken, uid: uid })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok) throw new Error((j && j.error) || 'RESET_FAILED');
+          return j;
+        });
+      });
+    },
     listUsers: function () {
       return fsGet('users?pageSize=200').then(function (j) {
         return ((j && j.documents) || []).filter(function (d) { return !!(val(d, 'username') || val(d, 'name')); }).map(function (d) {
@@ -2435,7 +2449,11 @@ Error generating stack: `+a.message+`
   function DfrUsersAdmin() {
     let [rows, setRows] = (0, qt.useState)([]),
       [busy, setBusy] = (0, qt.useState)(!1),
-      [err, setErr] = (0, qt.useState)("");
+      [err, setErr] = (0, qt.useState)(""),
+      [pwBox, setPwBox] = (0, qt.useState)(null),
+      [pwBusy, setPwBusy] = (0, qt.useState)(""),
+      [pwAsk, setPwAsk] = (0, qt.useState)(""),
+      [copied, setCopied] = (0, qt.useState)(!1);
     let load = () => {
       setBusy(!0); setErr("");
       window.__DFR_ACC.listUsers()
@@ -2455,6 +2473,20 @@ Error generating stack: `+a.message+`
         : window.__DFR_ACC.rename(uid, val);
       pr.then(() => load()).catch(() => setErr("\u0645\u0644\u0641\u0634. \u062c\u0631\u0628 \u062a\u0627\u0646\u064a."));
     };
+    let resetPw = (r) => {
+      if (pwAsk !== r.uid) { setPwAsk(r.uid); return; }
+      setPwAsk(""); setErr(""); setPwBusy(r.uid); setCopied(!1);
+      window.__DFR_ACC.resetPassword(r.uid)
+        .then((j) => { setPwBusy(""); setPwBox({ name: r.name || "", username: (j && j.username) || r.username || "", password: (j && j.password) || "" }); })
+        .catch((e) => { setPwBusy(""); setErr("\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0639\u0645\u0644 \u0628\u0627\u0633\u0648\u0631\u062f \u062c\u062f\u064a\u062f (" + ((e && e.message) || "ERROR") + ")"); });
+    };
+    let copyPw = (txt) => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => setCopied(!0), () => setCopied(!1));
+        }
+      } catch (e) {}
+    };
     let pending = rows.filter((r) => r.status !== "approved"),
       ok = rows.filter((r) => r.status === "approved");
     let row = (r) => (0, h.jsxs)("div", { className: "sr-hrow", children: [
@@ -2467,11 +2499,22 @@ Error generating stack: `+a.message+`
           ? (0, h.jsx)(Ze, { variant: "primary", compact: !0, onClick: () => act(r.uid, "approve"), children: "\u0645\u0648\u0627\u0641\u0642\u0629" })
           : (0, h.jsx)(Ze, { variant: "secondary", compact: !0, onClick: () => act(r.uid, "reject"), children: "\u0625\u064a\u0642\u0627\u0641" }),
         r.role !== "admin" ? (0, h.jsx)(Ze, { variant: r.accessBlocked ? "primary" : "ghost", compact: !0, onClick: () => act(r.uid, r.accessBlocked ? "unblock" : "block"), children: r.accessBlocked ? "\u0627\u0644\u0633\u0645\u0627\u062d \u0628\u0627\u0644\u062f\u062e\u0648\u0644" : "\u062d\u0638\u0631 \u0627\u0644\u062f\u062e\u0648\u0644" }) : null,
+        r.role !== "admin" ? (0, h.jsx)(Ze, { variant: "ghost", compact: !0, onClick: () => resetPw(r), children: pwBusy === r.uid ? "\u0628\u064a\u062a\u0639\u0645\u0644\u2026" : pwAsk === r.uid ? "\u0645\u062a\u0623\u0643\u062f\u061f" : "\u0628\u0627\u0633\u0648\u0631\u062f \u062c\u062f\u064a\u062f" }) : null,
         (0, h.jsx)(Ze, { variant: "ghost", compact: !0, onClick: () => { let v = window.prompt("\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u062c\u062f\u064a\u062f", r.name || ""); if (v && v.trim()) act(r.uid, "rename", v); }, children: "\u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0627\u0633\u0645" }),
       ] }),
     ] }, r.uid);
     return (0, h.jsxs)("div", {
       children: [
+        pwBox ? (0, h.jsxs)("div", { style: { margin: "0 0 14px", padding: "12px 14px", borderRadius: "14px", border: "1px solid #1c6b3f", background: "rgba(242,233,216,.96)", color: "#14231a" }, children: [
+          (0, h.jsxs)("div", { style: { fontWeight: 700, marginBottom: "6px" }, children: ["\u0628\u0627\u0633\u0648\u0631\u062f \u062c\u062f\u064a\u062f \u0644\u0640 ", pwBox.name || pwBox.username || "-"] }),
+          (0, h.jsx)("div", { className: "sr-note", style: { margin: "0 0 8px" }, children: "\u0627\u0646\u0633\u062e\u0647 \u0648\u0627\u0628\u0639\u062a\u0647\u0648\u0644\u0647 \u062f\u0644\u0648\u0642\u062a\u064a. \u0627\u0644\u0628\u0627\u0633\u0648\u0631\u062f \u0645\u0634 \u0628\u064a\u062a\u062e\u0632\u0646 \u0641\u064a \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0648\u0645\u0634 \u0647\u064a\u0628\u0627\u0646 \u062a\u0627\u0646\u064a." }),
+          (0, h.jsxs)("div", { className: "sr-note", style: { margin: "0 0 6px" }, children: ["\u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645: ", (0, h.jsx)("b", { children: pwBox.username || "-" })] }),
+          (0, h.jsx)("input", { className: "sr-i", dir: "ltr", readOnly: !0, value: pwBox.password, onFocus: (ev) => ev.target.select(), style: { fontFamily: "ui-monospace,monospace", fontSize: "18px", letterSpacing: "1px", textAlign: "center" } }),
+          (0, h.jsxs)("div", { className: "sr-acts", style: { marginTop: "10px" }, children: [
+            (0, h.jsx)(Ze, { variant: "primary", compact: !0, onClick: () => copyPw(pwBox.password), children: copied ? "\u0627\u062a\u0646\u0633\u062e \u2713" : "\u0646\u0633\u062e" }),
+            (0, h.jsx)(Ze, { variant: "ghost", compact: !0, onClick: () => { setPwBox(null); setCopied(!1); }, children: "\u062a\u0645" }),
+          ] }),
+        ] }) : null,
         (0, h.jsx)("div", { className: "sr-acts", children: (0, h.jsx)(Ze, { variant: "secondary", onClick: load, children: busy ? "\u0628\u064a\u062d\u0645\u0651\u0644\u2026" : "\u062a\u062d\u062f\u064a\u062b" }) }),
         err ? (0, h.jsx)("p", { className: "sr-note", style: { color: "#a6382f" }, children: err }) : null,
         (0, h.jsx)("p", { className: "sr-note", children: "\u0645\u0633\u062a\u0646\u064a\u064a\u0646 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 (" + pending.length + ")" }),
