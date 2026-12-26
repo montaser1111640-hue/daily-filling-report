@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261219T030200Z-b495d2fe">
+<meta name="dfr-anim" content="anim2">
+<meta name="dfr-build" content="20261226T183800Z-e6d0a123">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -701,6 +702,38 @@ html.dark .tabbar.fixed{background:var(--c3-card)!important;border-color:var(--c
 body.tabbar-fixed .b-page{padding-bottom:104px}
 .b-foot{color:var(--c3-ink2);font-size:10px}
 html.dark .b-b .bar{background:#3a4a40}
+</style>
+<style id="dfr-anim">
+/* ---------- motion layer: presentation only, no logic ---------- */
+.a-card{opacity:0;transform:translateY(7px);transition:opacity .5s ease,transform .5s cubic-bezier(.22,.8,.28,1);will-change:opacity,transform}
+.a-card.on{opacity:1;transform:none}
+.b-bars .b-b .bar.a-bar{transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.22,.8,.28,1)}
+.b-bars .b-b .bar.a-bar.on{transform:none}
+.b-rbar i.a-rbar{transform:scaleX(0);transform-origin:right;transition:transform .7s cubic-bezier(.22,.8,.28,1)}
+.b-rbar i.a-rbar.on{transform:none}
+svg .dnsg{transition:stroke-dasharray .9s cubic-bezier(.22,.8,.28,1)}
+/* segmented filter: sliding pill between choices */
+.pbar .prow{position:relative}
+.p-slide{position:absolute;top:0;left:0;border-radius:10px;background:#123a26;pointer-events:none;z-index:0;will-change:transform,width}
+.dark .p-slide{background:#2f6b4c}
+.p-anim .pchip{position:relative;z-index:1;transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .22s ease}
+.p-anim .pchip.on{background:transparent!important;border-color:transparent!important;color:#fff!important}
+.p-anim .pchip:active{transform:scale(.96)}
+/* rows react to hover */
+.b-cause,.b-rank,.b-list>div,.b-sc{transition:background-color .22s ease,transform .22s ease}
+.b-cause:hover,.b-rank:hover,.b-sc:hover{background:rgba(18,58,38,.05);border-radius:10px}
+.dark .b-cause:hover,.dark .b-rank:hover,.dark .b-sc:hover{background:rgba(255,255,255,.06)}
+/* panels and tabs slide in */
+#tabbarhost{animation:a-tabIn .5s cubic-bezier(.22,.8,.28,1) both}
+#tabbarhost .tab{transition:background-color .2s ease,color .2s ease,transform .2s ease}
+#tabbarhost .tab:hover{transform:translateY(-1px)}
+@keyframes a-tabIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .a-card,.b-bars .b-b .bar.a-bar,.b-rbar i.a-rbar{opacity:1!important;transform:none!important;transition:none!important}
+  svg .dnsg{transition:none!important}
+  #tabbarhost{animation:none!important}
+  .p-slide{transition:none!important}
+}
 </style>
 </head>
 <body class="tabbar-fixed">
@@ -3330,5 +3363,149 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
+<script id="dfr-anim-js">
+(function () {
+  'use strict';
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (reduce) return;
+
+  var lastAct = 0, seen = 0;
+  document.addEventListener('click', function () { lastAct = Date.now(); }, true);
+  document.addEventListener('keydown', function () { lastAct = Date.now(); }, true);
+
+  function ease(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function numeric(txt) {
+    return /^-?[\d,]+(\.\d+)?\s*%?$/.test(String(txt).trim());
+  }
+
+  function countUp(el, dur) {
+    var raw = el.textContent.trim();
+    if (!numeric(raw)) return;
+    var pct = /%$/.test(raw);
+    var body = raw.replace('%', '').replace(/,/g, '');
+    var target = parseFloat(body);
+    if (!isFinite(target)) return;
+    var dec = (body.split('.')[1] || '').length;
+    var t0 = performance.now();
+    el.setAttribute('data-a-busy', '1');
+    el.textContent = (dec ? (0).toFixed(dec) : '0') + (pct ? '%' : '');
+    function step(now) {
+      var t = Math.min(1, (now - t0) / dur), v = target * ease(t);
+      el.textContent = (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US')) + (pct ? '%' : '');
+      if (t < 1) requestAnimationFrame(step);
+      else { el.textContent = raw; el.removeAttribute('data-a-busy'); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  var prevPill = {};
+
+  function pills(root) {
+    var rows = root.querySelectorAll('.prow');
+    Array.prototype.forEach.call(rows, function (row) {
+      var on = row.querySelector('.pchip.on');
+      if (!on) return;
+      var key = on.hasAttribute('data-per') ? 'per' : (on.hasAttribute('data-shift') ? 'shift' : '');
+      if (!key) return;
+      row.classList.add('p-anim');
+      var ind = document.createElement('span');
+      ind.className = 'p-slide';
+      row.appendChild(ind);
+      var rr = row.getBoundingClientRect(), r = on.getBoundingClientRect();
+      var to = { x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height };
+      var from = prevPill[key] || to;
+      ind.style.width = from.w + 'px';
+      ind.style.height = from.h + 'px';
+      ind.style.transform = 'translate(' + from.x + 'px,' + from.y + 'px)';
+      ind.style.transition = prevPill[key] ? 'transform .38s cubic-bezier(.22,.8,.28,1),width .38s cubic-bezier(.22,.8,.28,1),height .38s' : 'none';
+      requestAnimationFrame(function () {
+        ind.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)';
+        ind.style.width = to.w + 'px';
+        ind.style.height = to.h + 'px';
+      });
+      prevPill[key] = to;
+    });
+  }
+
+  function paint(root, withNumbers) {
+    var kids = root.children;
+    Array.prototype.forEach.call(kids, function (el, i) {
+      el.classList.add('a-card');
+      el.style.transitionDelay = Math.min(480, i * 80) + 'ms';
+    });
+    requestAnimationFrame(function () {
+      Array.prototype.forEach.call(kids, function (el) { el.classList.add('on'); });
+    });
+
+    var bars = root.querySelectorAll('.b-bars .b-b .bar');
+    Array.prototype.forEach.call(bars, function (b, i) {
+      var bg = (b.style.background || '') + (b.style.borderTop || '');
+      if (/transparent/i.test(bg)) return;
+      b.classList.add('a-bar');
+      b.style.transitionDelay = Math.min(500, i * 25) + 'ms';
+    });
+    var rb = root.querySelectorAll('.b-rbar i');
+    Array.prototype.forEach.call(rb, function (b, i) {
+      b.classList.add('a-rbar');
+      b.style.transitionDelay = Math.min(240, i * 25) + 'ms';
+    });
+
+    var donuts = root.querySelectorAll('svg .dnsg');
+    Array.prototype.forEach.call(donuts, function (c) {
+      var da = c.getAttribute('stroke-dasharray');
+      if (!da) return;
+      var parts = String(da).trim().split(/\s+/);
+      var len = parseFloat(parts[0]), full = parseFloat(parts[1] || parts[0]);
+      if (!isFinite(len) || !isFinite(full)) return;
+      c.style.strokeDasharray = '0 ' + full;
+      requestAnimationFrame(function () { c.style.strokeDasharray = da; });
+    });
+
+    requestAnimationFrame(function () {
+      Array.prototype.forEach.call(bars, function (b) { b.classList.add('on'); });
+      Array.prototype.forEach.call(rb, function (b) { b.classList.add('on'); });
+    });
+
+    if (withNumbers) {
+      var nums = root.querySelectorAll('.b-big .n,.b-nnum,.b-sc .v,.b-ptot');
+      Array.prototype.forEach.call(nums, function (el, i) {
+        setTimeout(function () { countUp(el, 900); }, Math.min(300, i * 60));
+      });
+    }
+
+    pills(root);
+  }
+
+  var lastHasBar = false;
+  function run() {
+    var root = document.getElementById('main');
+    if (!root || !root.children.length) return;
+    var hasBar = !!root.querySelector('.pbar');
+    var userAction = Date.now() - lastAct < 1500;
+    var fresh = hasBar && !lastHasBar;          /* first paint that actually carries data */
+    if (seen && !userAction && !fresh) { lastHasBar = hasBar; return; }  /* background refresh: no motion */
+    seen++;
+    paint(root, userAction || fresh);
+    lastHasBar = hasBar;
+  }
+
+  function start() {
+    var root = document.getElementById('main');
+    if (!root) return;
+    run();
+    var t = null;
+    new MutationObserver(function () {
+      clearTimeout(t);
+      t = setTimeout(run, 30);
+    }).observe(root, { childList: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+
 </body>
 </html>
