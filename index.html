@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="57">
+<meta name="dfr-build" content="58">
 <script>
 (function () {
   try {
@@ -4043,8 +4043,9 @@ react/cjs/react-jsx-runtime.production.js:
       return false;
     }
     var tries=0;
-    (function retry(){ if(!place() && tries++<40) setTimeout(retry,200); })();
-    try{ new MutationObserver(function(){ if(!place() && tries++<40) setTimeout(retry,200); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    function retry(){ if(!place() && tries++<40) setTimeout(retry,200); }
+    retry();
+    try{ new MutationObserver(function(){ place(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
     setInterval(place,1500);
     apply(isDark());
   }
