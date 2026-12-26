@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-anim" content="anim1">
+<meta name="dfr-anim" content="anim2">
 <meta name="dfr-build" content="20261219T030200Z-b495d2fe">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -705,26 +705,26 @@ html.dark .b-b .bar{background:#3a4a40}
 </style>
 <style id="dfr-anim">
 /* ---------- motion layer: presentation only, no logic ---------- */
-.a-card{opacity:0;transform:translateY(7px);transition:opacity .3s ease,transform .3s cubic-bezier(.22,.8,.28,1);will-change:opacity,transform}
+.a-card{opacity:0;transform:translateY(7px);transition:opacity .5s ease,transform .5s cubic-bezier(.22,.8,.28,1);will-change:opacity,transform}
 .a-card.on{opacity:1;transform:none}
-.b-bars .b-b .bar.a-bar{transform:scaleY(0);transform-origin:bottom;transition:transform .4s cubic-bezier(.22,.8,.28,1)}
+.b-bars .b-b .bar.a-bar{transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.22,.8,.28,1)}
 .b-bars .b-b .bar.a-bar.on{transform:none}
-.b-rbar i.a-rbar{transform:scaleX(0);transform-origin:right;transition:transform .44s cubic-bezier(.22,.8,.28,1)}
+.b-rbar i.a-rbar{transform:scaleX(0);transform-origin:right;transition:transform .7s cubic-bezier(.22,.8,.28,1)}
 .b-rbar i.a-rbar.on{transform:none}
-svg .dnsg{transition:stroke-dasharray .44s cubic-bezier(.22,.8,.28,1)}
+svg .dnsg{transition:stroke-dasharray .9s cubic-bezier(.22,.8,.28,1)}
 /* segmented filter: sliding pill between choices */
 .pbar .prow{position:relative}
 .p-slide{position:absolute;top:0;left:0;border-radius:10px;background:#123a26;pointer-events:none;z-index:0;will-change:transform,width}
 .dark .p-slide{background:#2f6b4c}
-.p-anim .pchip{position:relative;z-index:1;transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.p-anim .pchip{position:relative;z-index:1;transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .22s ease}
 .p-anim .pchip.on{background:transparent!important;border-color:transparent!important;color:#fff!important}
 .p-anim .pchip:active{transform:scale(.96)}
 /* rows react to hover */
-.b-cause,.b-rank,.b-list>div,.b-sc{transition:background-color .18s ease,transform .18s ease}
+.b-cause,.b-rank,.b-list>div,.b-sc{transition:background-color .22s ease,transform .22s ease}
 .b-cause:hover,.b-rank:hover,.b-sc:hover{background:rgba(18,58,38,.05);border-radius:10px}
 .dark .b-cause:hover,.dark .b-rank:hover,.dark .b-sc:hover{background:rgba(255,255,255,.06)}
 /* panels and tabs slide in */
-#tabbarhost{animation:a-tabIn .34s cubic-bezier(.22,.8,.28,1) both}
+#tabbarhost{animation:a-tabIn .5s cubic-bezier(.22,.8,.28,1) both}
 #tabbarhost .tab{transition:background-color .2s ease,color .2s ease,transform .2s ease}
 #tabbarhost .tab:hover{transform:translateY(-1px)}
 @keyframes a-tabIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -3419,7 +3419,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       ind.style.width = from.w + 'px';
       ind.style.height = from.h + 'px';
       ind.style.transform = 'translate(' + from.x + 'px,' + from.y + 'px)';
-      ind.style.transition = prevPill[key] ? 'transform .24s cubic-bezier(.22,.8,.28,1),width .24s cubic-bezier(.22,.8,.28,1),height .24s' : 'none';
+      ind.style.transition = prevPill[key] ? 'transform .38s cubic-bezier(.22,.8,.28,1),width .38s cubic-bezier(.22,.8,.28,1),height .38s' : 'none';
       requestAnimationFrame(function () {
         ind.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)';
         ind.style.width = to.w + 'px';
@@ -3433,7 +3433,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var kids = root.children;
     Array.prototype.forEach.call(kids, function (el, i) {
       el.classList.add('a-card');
-      el.style.transitionDelay = Math.min(280, i * 45) + 'ms';
+      el.style.transitionDelay = Math.min(480, i * 80) + 'ms';
     });
     requestAnimationFrame(function () {
       Array.prototype.forEach.call(kids, function (el) { el.classList.add('on'); });
@@ -3444,7 +3444,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       var bg = (b.style.background || '') + (b.style.borderTop || '');
       if (/transparent/i.test(bg)) return;
       b.classList.add('a-bar');
-      b.style.transitionDelay = Math.min(240, i * 12) + 'ms';
+      b.style.transitionDelay = Math.min(500, i * 25) + 'ms';
     });
     var rb = root.querySelectorAll('.b-rbar i');
     Array.prototype.forEach.call(rb, function (b, i) {
@@ -3471,7 +3471,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     if (withNumbers) {
       var nums = root.querySelectorAll('.b-big .n,.b-nnum,.b-sc .v,.b-ptot');
       Array.prototype.forEach.call(nums, function (el, i) {
-        setTimeout(function () { countUp(el, 380); }, Math.min(240, i * 35));
+        setTimeout(function () { countUp(el, 900); }, Math.min(300, i * 60));
       });
     }
 
