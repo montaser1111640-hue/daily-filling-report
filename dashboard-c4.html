@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261226T165000Z-c4pv1e54">
+<meta name="dfr-build" content="20261226T170500Z-c4pv9153">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -2621,7 +2621,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
         prods(r).forEach(function (p) { rows++; if (rowHead(p, r).secs !== null) head++; });
       });
       man.forEach(function (m) { if (m.date !== x.d) return; if (!(m.machine || m.spot || m.type || m.from)) return; stops++; mins += stopMins(m); });
-      return { d: x.d, units: units, tons: tons, stops: stops, mins: mins, M: M, N: N, E: E, noHead: rows - head, n: x.recs.length };
+      return { d: x.d, units: units, tons: tons, stops: stops, mins: mins, M: M, N: N, E: E, noHead: rows - head, rows: rows, n: x.recs.length };
     }).reverse();
   }
   function c4dots(recs) {
@@ -2650,7 +2650,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     }).length;
     if (noReason) items.push(['أعطال بسبب غير محدد', noReason + ' عطل يدوي على «Other machine» من غير سبب', 'breakdowns']);
     var withRep = {}; recs.forEach(function (r) { withRep[r.date] = 1; });
-    var missing = Math.max(0, spanDays(p) - Object.keys(withRep).length);
+    var todayIso = iso(today()), endIso = p.to < todayIso ? p.to : todayIso;
+    var counted = Math.max(1, Math.round((new Date(endIso + 'T00:00:00') - new Date(p.from + 'T00:00:00')) / 86400000) + 1);
+    var missing = Math.max(0, counted - Object.keys(withRep).length);
     if (missing && p.kind !== 'today') items.push(['أيام من غير تقرير', missing + ' يوم في الفترة', 'overview']);
     return items;
   }
@@ -2680,9 +2682,9 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       '<section class="b-card"><div class="b-ch"><h2>اليوم باليوم</h2><span class="hint">' + rows.length + ' يوم</span></div>' +
       '<div class="c4twrap"><table class="c4tbl"><thead><tr><th>التاريخ</th><th>الوردية</th><th>براميل</th><th>طن</th><th>وقفات</th><th>الحالة</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        var chip = r.noHead ? '<span class="c4chip warn"><i></i>من غير وقت رأس</span>'
-          : (r.E ? '<span class="c4chip bad"><i></i>وردية غير معروفة</span>'
-            : '<span class="c4chip ok"><i></i>مكتمل</span>');
+        var chip = r.E ? '<span class="c4chip bad"><i></i>وردية غير معروفة</span>'
+          : (r.noHead && r.noHead >= r.rows ? '<span class="c4chip warn"><i></i>من غير وقت رأس</span>'
+            : (r.units ? '<span class="c4chip ok"><i></i>مكتمل</span>' : '<span class="c4chip warn"><i></i>بدون إنتاج</span>'));
         var sh = (r.M ? '<b>نهاري</b>' : '') + (r.N ? '<b>ليلي</b>' : '') + (r.E ? '<b>؟</b>' : '');
         return '<tr><td class="mut">' + esc(fmtDate(r.d)) + '</td><td><span class="c4sh">' + sh + '</span></td>' +
           '<td class="num">' + kfmt(r.units) + '</td><td class="num">' + tfmt(r.tons) + '</td>' +
@@ -3339,7 +3341,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     drum: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
     oee: '<path d="M3.6 18.4a8.4 8.4 0 1 1 16.8 0"/><path d="M12 18.4l4.1-5.2"/><circle cx="12" cy="18.4" r="1.3"/>'
   };
-  var TABS = [['Overview', 'overview'], ['Breakdowns', 'breakdowns'], ['OEE', 'oee'], ['Drum number', 'drum']];
+  var TABS = [['Overview', 'overview'], ['Breakdowns', 'breakdowns'], ['Products', 'products'], ['OEE', 'oee'], ['Drum number', 'drum']];
   function navBadges() {
     var out = {}, recs = state.recs.filter(function (r) { return inPeriod(r, state.period); });
     if (!state.ready || state.err) return out;
@@ -3365,6 +3367,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
   function titles() {
     if (state.view === 'breakdowns') return ['Breakdowns', 'DOWNTIME AND STOPPAGES'];
     if (state.view === 'products') return ['Products', 'PRODUCTION BY PRODUCT'];
+    if (state.view === 'products') return ['Products', 'PRODUCTION BY PRODUCT'];
     if (state.view === 'oee') return ['OEE', 'Overall Equipment Effectiveness'];
     if (state.view === 'drum') return ['Drum number', 'WHERE EACH SERIES STANDS'];
     return ['Dashboard', 'CONCENTRATE PLANT'];
@@ -3381,6 +3384,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     else if (state.needLogin) body = card('Sign in first', '', '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>Use your app account in the login above. The dashboard reads the same reports with the same account.</span></div></div>');
     else if (state.err) body = card('Cannot reach the cloud', 'error', '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>' + esc(state.err) + '</span></div></div>');
     else if (state.view === 'breakdowns') body = breakdowns();
+    else if (state.view === 'products') body = productsView();
     else if (state.view === 'oee') body = oeeView();
     else if (state.view === 'drum') body = drumCard();
     else body = overview();
