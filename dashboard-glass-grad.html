@@ -996,6 +996,27 @@ html.glass #main{transition:opacity .3s cubic-bezier(.22,1,.36,1)}
   html.glass #main .b-cause>span,html.glass #main .b-list>div>span{max-width:62ch}
 }
 </style>
+<style id="dfr-glass-v3f">
+/* ===== compact right-aligned rows, no dead glass ===== */
+html.glass #main .c3-facts{align-items:flex-start!important;gap:4px!important}
+html.glass #main .c3-facts>div.g-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:520px!important;max-width:100%!important;margin:0!important;padding:6px 0!important}
+html.glass #main .c3-facts>div.g-row>span:first-child{min-width:104px}
+html.glass #main .c3-facts>div.g-row>b{min-width:56px;text-align:left!important;font-weight:700}
+.g-track{display:block;flex:1 1 auto;height:8px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden}
+.g-fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7dd3fc,#2dd4bf);transition:width .9s cubic-bezier(.22,1,.36,1)}
+html.glass #main .b-ch{justify-content:flex-start!important;gap:18px!important}
+/* ===== OEE hero: two columns, left one carries the component bars ===== */
+html.glass #main .b-hero.g-hero2{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;column-gap:34px!important;align-items:start!important}
+html.glass #main .b-hero.g-hero2 .g-heroR{min-width:0}
+html.glass #main .b-hero.g-hero2 .g-heroL{min-width:0;padding:4px 0 0}
+.g-heroL-h{font-size:12px;letter-spacing:.06em;opacity:.72;margin:0 0 14px}
+.g-mrow{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+.g-mlab{width:24px;font-size:13px;font-weight:700;opacity:.92;text-align:center}
+.g-mval{width:54px;font-size:13px;font-weight:700;text-align:left}
+.g-mrow .g-track{flex:1 1 auto;height:9px}
+/* ===== the long mixed details line ===== */
+html.glass #main .b-hero .note.g-note{max-width:440px!important;margin:12px 0 0!important;margin-inline-start:0!important;font-size:12.5px!important;line-height:1.95!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere}
+</style>
 </head>
 <body class="tabbar-fixed">
 
@@ -3921,5 +3942,79 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 })();
 </script>
 
+<script id="dfr-glass-fix">/* glass layout fix: compact right-aligned rows + OEE hero left panel */
+(function(){
+  var busy=false;
+  function txt(e){ return (e && e.textContent || '').trim(); }
+  function pct(s){ var m=(s||'').match(/(\d+(?:\.\d+)?)\s*%/); return m?Math.min(100,parseFloat(m[1])):0; }
+
+  function track(v){
+    var t=document.createElement('span'); t.className='g-track';
+    var f=document.createElement('span'); f.className='g-fill';
+    f.style.width=Math.max(3,Math.min(100,v))+'%';
+    t.appendChild(f); return t;
+  }
+
+  /* A) overview OEE facts rows: label + thin bar + value, one block on the right */
+  function fixFacts(){
+    document.querySelectorAll('#main .c3-facts').forEach(function(f){
+      f.querySelectorAll(':scope > div').forEach(function(row){
+        if(row.dataset.gfix) return;
+        var lab=row.querySelector('span'), val=row.querySelector('b');
+        if(!lab||!val) return;
+        row.dataset.gfix='1';
+        row.classList.add('g-row');
+        var v=pct(txt(val));
+        row.insertBefore(track(v), val);
+      });
+    });
+  }
+
+  /* B) OEE hero: right column keeps 61% + R x P x Q + note, left column gets mini bars */
+  function fixHero(){
+    var hero=document.querySelector('#main .b-hero');
+    if(!hero||hero.dataset.gfix) return;
+    var sub=hero.querySelector('.b-sub');
+    if(!sub) return;                        /* overview hero has no R x P x Q line */
+    hero.dataset.gfix='1';
+    var kids=[].slice.call(hero.children);
+    var right=document.createElement('div'); right.className='g-heroR';
+    kids.forEach(function(k){ right.appendChild(k); });
+    var left=document.createElement('div'); left.className='g-heroL';
+    var head=document.createElement('div'); head.className='g-heroL-h'; head.textContent='مكوّنات OEE';
+    left.appendChild(head);
+    var bs=[].slice.call(sub.children);
+    for(var i=0;i<bs.length;i++){
+      var b=bs[i];
+      if(b.tagName!=='B') continue;
+      var lab=bs[i+1]&&bs[i+1].tagName==='SPAN'?txt(bs[i+1]):'';
+      var row=document.createElement('div'); row.className='g-mrow';
+      var l=document.createElement('span'); l.className='g-mlab'; l.textContent=lab||'—';
+      var vv=document.createElement('span'); vv.className='g-mval'; vv.textContent=txt(b);
+      row.appendChild(l); row.appendChild(track(pct(txt(b)))); row.appendChild(vv);
+      left.appendChild(row);
+    }
+    hero.appendChild(right); hero.appendChild(left);
+    hero.classList.add('g-hero2');
+  }
+
+  /* C) the long mixed-language details line: right aligned, two lines, readable */
+  function fixNote(){
+    document.querySelectorAll('#main .b-hero .note').forEach(function(n){
+      if(n.dataset.gfix) return; n.dataset.gfix='1'; n.classList.add('g-note');
+    });
+  }
+
+  function run(){
+    if(busy) return; busy=true;
+    try{ fixFacts(); fixHero(); fixNote(); }catch(e){}
+    busy=false;
+  }
+  var t=null;
+  new MutationObserver(function(){ if(t) return; t=setTimeout(function(){ t=null; run(); },120); })
+    .observe(document.body,{childList:true,subtree:true});
+  run();
+})();
+</script>
 </body>
 </html>
