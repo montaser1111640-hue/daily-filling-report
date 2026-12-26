@@ -981,6 +981,16 @@ html.glass #main{transition:opacity .3s cubic-bezier(.22,1,.36,1)}
   html.glass #g-bg{transition:none!important}
 }
 </style>
+<style id="dfr-glass-v3b">
+/* ===== wide-window tuning: bars and sections scale with the wider frame ===== */
+@media (min-width:1100px){
+  html.glass .b-hero .c3-chart{height:auto!important}
+  html.glass .c3-bars,html.glass .c3-col{height:196px!important}
+  html.glass .c3-col i{width:min(52%,240px)!important}
+  html.glass #main>*{padding:14px 6px!important}
+  html.glass #main .b-big .n{font-size:88px!important;line-height:1!important}
+}
+</style>
 </head>
 <body class="tabbar-fixed">
 
