@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta name="dfr-anim" content="anim2">
+<meta name="dfr-glass" content="glass9">
 <meta name="dfr-build" content="20261226T183800Z-e6d0a123">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -734,6 +735,287 @@ svg .dnsg{transition:stroke-dasharray .9s cubic-bezier(.22,.8,.28,1)}
   #tabbarhost{animation:none!important}
   .p-slide{transition:none!important}
 }
+</style>
+<style id="dfr-glass">
+html.glass{--ds-page:#0a0d11;--ds-ink:#f5f8fb;--ds-ink-2:#c6d0da;--ds-hairline:rgba(255,255,255,.14);--ds-teal:#4fd1c5;
+ --c3-ink:#f2f6f1;--c3-ink2:rgba(242,246,241,.66);--c3-acc:#2dd4bf;--c3-bar:rgba(223,240,230,.62);--c3-bar2:rgba(223,240,230,.30);
+ --c3-hair:rgba(255,255,255,.10);--c3-card:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+ --c3-cborder:rgba(255,255,255,.12);--c3-cinner:rgba(255,255,255,.12);--c3-cshadow:0 22px 46px -32px rgba(0,0,0,.8)}
+html.glass,html.glass body{background:transparent!important}
+html.glass body{background:transparent!important;color:#f5f8fb}
+#g-bg{position:fixed;inset:0;z-index:-3;background:#0a0d11 center/cover no-repeat;filter:blur(5px) brightness(1.16) saturate(120%);transform:scale(1.06)}
+#g-veil{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(6,9,13,.16),rgba(6,9,13,.34) 55%,rgba(6,9,13,.50))}
+body.glass-grad #g-bg{background:
+  radial-gradient(1200px 820px at 80% 4%, #2f6f92 0%, rgba(47,111,146,0) 64%),
+  radial-gradient(900px 720px at 6% 94%, #8a5320 0%, rgba(138,83,32,0) 62%),
+  radial-gradient(760px 620px at 44% 42%, #1f4450 0%, rgba(31,68,80,0) 72%),
+  linear-gradient(160deg,#101a22,#070a0e 72%)!important;filter:none!important;transform:none}
+body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(6,8,11,.10),rgba(6,8,11,.28))}
+html.glass .b-card,html.glass .b-hero,html.glass .pbar,html.glass .b-sc,html.glass .b-next,html.glass .b-plot{
+  background:rgba(10,14,19,.42)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:20px!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12)!important;color:#f5f8fb!important}
+html.glass .b-hero{background:linear-gradient(155deg,rgba(30,72,52,.40),rgba(10,14,19,.48))!important;border-color:rgba(110,231,183,.26)!important}
+/* coloured KPI tints */
+html.glass .g-tint-a{background:linear-gradient(155deg,rgba(34,197,94,.26),rgba(12,16,22,.52))!important;border-color:rgba(74,222,128,.34)!important}
+html.glass .g-tint-b{background:linear-gradient(155deg,rgba(59,130,246,.26),rgba(12,16,22,.52))!important;border-color:rgba(96,165,250,.34)!important}
+html.glass .g-tint-c{background:linear-gradient(155deg,rgba(168,85,247,.24),rgba(12,16,22,.52))!important;border-color:rgba(192,132,252,.32)!important}
+html.glass .g-tint-d{background:linear-gradient(155deg,rgba(249,115,22,.24),rgba(12,16,22,.52))!important;border-color:rgba(251,146,60,.32)!important}
+/* type: light and high contrast */
+html.glass .b-ptot,html.glass .b-big .n,html.glass .b-nnum,html.glass .b-sc .v,html.glass .b-rank .d,html.glass h1,html.glass h2,html.glass .b-ch h2{color:#fff!important}
+html.glass .b-lab,html.glass .b-sub,html.glass .b-nlab,html.glass .b-rank .nm,html.glass .b-rank .t,html.glass .b-foot,html.glass .pnow,html.glass .plab,html.glass .b-x span,html.glass .b-ch .hint{color:#c9d4de!important}
+html.glass .b-cause,html.glass .b-rank,html.glass .b-list>div{color:#e7eef5!important;border-bottom-color:rgba(255,255,255,.10)!important}
+html.glass .pchip{border-color:rgba(255,255,255,.22)!important;color:#eaf2f8!important;background:rgba(255,255,255,.06)!important}
+html.glass .pchip.on{background:rgba(79,209,197,.30)!important;border-color:rgba(79,209,197,.55)!important;color:#fff!important}
+html.glass .p-slide{background:rgba(79,209,197,.30)!important;box-shadow:0 0 0 1px rgba(79,209,197,.45) inset}
+html.glass .b-bars .b-b .bar{background:linear-gradient(180deg,rgba(125,211,252,.95),rgba(56,189,248,.55))!important;box-shadow:0 0 18px rgba(56,189,248,.35)}
+html.glass .b-bars .b-b.top .bar{background:linear-gradient(180deg,#a7f3d0,#34d399)!important;box-shadow:0 0 22px rgba(52,211,153,.45)}
+html.glass .b-rbar i{background:linear-gradient(90deg,#a7f3d0,#22c55e)!important}
+/* header + footer */
+html.glass .b-top{background:rgba(10,13,17,.42)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.10)!important}
+html.glass .b-theme{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#eef5fa!important;border-radius:12px}
+html.glass .b-foot{color:#aab6c2!important}
+/* bottom dock */
+html.glass #tabbarhost{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 14px!important}
+html.glass #tabbarhost .tabbar{width:fit-content;margin:0 auto;background:rgba(12,16,22,.55)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:20px!important;box-shadow:0 14px 34px rgba(0,0,0,.45)!important;padding:7px 10px!important}
+html.glass #tabbarhost .tab{color:#b9c6d2!important;border-radius:14px!important}
+html.glass #tabbarhost .tab.on{color:#fff!important;background:rgba(79,209,197,.22)!important;box-shadow:inset 0 0 0 1px rgba(79,209,197,.4)}
+/* thin left rail */
+#g-rail{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:65;display:none;flex-direction:column;gap:8px;padding:10px 7px;border-radius:20px;
+  background:rgba(12,16,22,.5);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+#g-rail a{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#aebbc7;text-decoration:none}
+#g-rail a:hover{background:rgba(255,255,255,.10);color:#fff}
+#g-rail a.on{background:rgba(79,209,197,.24);color:#fff;box-shadow:inset 0 0 0 1px rgba(79,209,197,.45)}
+#g-rail svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:760px){#g-rail{display:flex}body.glass{padding-left:64px}}
+#g-switch{font:inherit;font-size:12px;padding:7px 11px;border-radius:11px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#eef5fa;cursor:pointer}
+
+/* ---- readability pass: everything light, then accents ---- */
+html.glass #main *,html.glass #main{color:#eaf1f8!important}
+html.glass #main .eyebrow,html.glass #main .c3-meta,html.glass #main .b-lab,html.glass #main .b-sub,
+html.glass #main .b-nlab,html.glass #main .b-x span,html.glass #main .b-b .val,html.glass #main .b-splitlab,
+html.glass #main .note,html.glass #main .b-meta,html.glass #main .b-splitlab span,html.glass #main .b-ptot{color:#bccbd8!important}
+html.glass #main .b-big .n,html.glass #main .b-nnum,html.glass #main .b-sc .v,html.glass #main .b-rank .d,
+html.glass #main .b-splitlab b,html.glass #main .b-ptot{color:#fff!important}
+html.glass #main .pill,html.glass #main .w1,html.glass #main .val,html.glass #main .b-rank .t{color:#8ee7ff!important}
+html.glass #main .b-bars .b-b.top .val{color:#fff!important}
+html.glass #main .b-splitbar{background:rgba(255,255,255,.14)!important}
+html.glass #main .b-splitbar i.a{background:linear-gradient(90deg,#22c55e,#4ade80)!important}
+html.glass #main .b-splitbar i.b{background:linear-gradient(90deg,#38bdf8,#7dd3fc)!important}
+html.glass #main .b-splitbar i.c{background:rgba(255,255,255,.35)!important}
+html.glass #main .c3-col i{background:linear-gradient(180deg,#93c5fd,#3b82f6)!important;box-shadow:0 8px 22px rgba(59,130,246,.35)}
+html.glass #main .c3-col i.b2{background:linear-gradient(180deg,#86efac,#22c55e)!important;box-shadow:0 8px 22px rgba(34,197,94,.35)}
+html.glass #main .b-b .bar{background:linear-gradient(180deg,rgba(186,230,253,.95),rgba(56,189,248,.45))!important}
+html.glass #main .b-b.top .bar{background:linear-gradient(180deg,#a7f3d0,#34d399)!important}
+html.glass #main .b-b .bar[style*="transparent"]{background:transparent!important;border-top-color:rgba(255,255,255,.45)!important}
+html.glass #main .b-rank,html.glass #main .b-list>div,html.glass #main .b-cause,html.glass #main .b-sc{border-color:rgba(255,255,255,.10)!important}
+</style>
+
+<style id="dfr-glass-motion">
+html.glass .a-card{opacity:1!important;transform:none!important;transition:none!important;
+  animation:g-in .66s cubic-bezier(.22,.8,.28,1) backwards;animation-delay:var(--gd,0ms);will-change:opacity,transform}
+@keyframes g-in{from{opacity:0;transform:translate3d(var(--gx,0px),var(--gy,26px),0) scale(.986)}to{opacity:1;transform:none}}
+html.glass .b-card,html.glass .b-hero{transition:transform .3s cubic-bezier(.22,.8,.28,1),box-shadow .3s ease,border-color .3s ease}
+html.glass .b-card:hover,html.glass .b-hero:hover{transform:translateY(-4px);
+  box-shadow:0 24px 48px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.24),0 0 34px rgba(79,209,197,.16)!important;
+  border-color:rgba(255,255,255,.3)!important}
+html.glass #tabbarhost{animation:none!important}
+html.glass #tabbarhost .tabbar{animation:g-dock .85s cubic-bezier(.22,.9,.3,1) both}
+@keyframes g-dock{from{opacity:0;transform:translateY(72px)}to{opacity:1;transform:none}}
+html.glass #g-rail{animation:g-rail .8s .12s cubic-bezier(.22,.9,.3,1) both}
+@keyframes g-rail{from{opacity:0;transform:translate(-26px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@media (prefers-reduced-motion: reduce){
+  html.glass .a-card{animation:none!important;opacity:1!important;transform:none!important}
+  html.glass #tabbarhost .tabbar,html.glass #g-rail{animation:none!important}
+  html.glass .b-card:hover,html.glass .b-hero:hover{transform:none!important}
+}
+</style>
+
+<style id="dfr-glass-v2">
+/* ===== neutral frosted glass: colour only as a faint wash ===== */
+html.glass #main .b-card,html.glass #main .b-hero,html.glass #main .pbar,html.glass #main .b-sc,
+html.glass #main .b-next,html.glass #main .b-plot{
+  background:rgba(18,20,24,.38)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%);
+  border:1px solid rgba(255,255,255,.12)!important;border-radius:20px!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10)!important;color:#fff!important}
+html.glass #main .b-hero{background:linear-gradient(160deg,rgba(34,197,94,.09),rgba(18,20,24,.44))!important;border-color:rgba(255,255,255,.14)!important}
+html.glass #main .g-tint-a{background:rgba(18,20,24,.38)!important;border-color:rgba(74,222,128,.22)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(74,222,128,.055)!important}
+html.glass #main .g-tint-b{background:rgba(18,20,24,.38)!important;border-color:rgba(96,165,250,.22)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(96,165,250,.055)!important}
+html.glass #main .g-tint-c{background:rgba(18,20,24,.38)!important;border-color:rgba(192,132,252,.20)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(192,132,252,.05)!important}
+html.glass #main .g-tint-d{background:rgba(18,20,24,.38)!important;border-color:rgba(251,146,60,.20)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(251,146,60,.05)!important}
+/* nested panels stay clear, not another dark sheet */
+html.glass #main .b-card .b-card,html.glass #main .b-hero .b-card{background:rgba(255,255,255,.045)!important;box-shadow:none!important;border-color:rgba(255,255,255,.10)!important}
+/* ===== type ===== */
+html.glass #main *{color:#fff!important}
+html.glass #main .eyebrow,html.glass #main .c3-meta,html.glass #main .b-lab,html.glass #main .b-sub,
+html.glass #main .b-nlab,html.glass #main .b-splitlab,html.glass #main .note,html.glass #main .b-meta,
+html.glass #main .b-rank .nm,html.glass #main .b-rank .t,html.glass #main .b-list>div,
+html.glass #main .b-foot,html.glass #main .b-b .val{color:rgba(255,255,255,.78)!important}
+html.glass #main .b-x span{color:rgba(255,255,255,.42)!important}
+html.glass #main .b-ptot,html.glass #main .b-big .n,html.glass #main .b-nnum,html.glass #main .b-sc .v,
+html.glass #main .b-rank .d,html.glass #main .b-splitlab b{color:#fff!important}
+html.glass #main .pill,html.glass #main .w1{color:#8ee7ff!important}
+html.glass #main .b-b .bar[style*="transparent"]{background:transparent!important;border-top-color:rgba(255,255,255,.20)!important}
+/* ===== the provisional badge must not sit on the R x P x Q line ===== */
+html.glass .b-big{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:0 10px!important}
+html.glass .b-big .prov{margin:0!important;align-self:center!important;background:rgba(255,255,255,.10)!important;color:#ffd7d7!important;border:1px solid rgba(255,140,140,.35)!important}
+/* ===== dock + rail neutral ===== */
+html.glass #tabbarhost .tabbar{background:rgba(18,20,24,.55)!important;border-color:rgba(255,255,255,.14)!important}
+html.glass #tabbarhost .tab{color:rgba(255,255,255,.66)!important}
+html.glass #tabbarhost .tab.on{color:#fff!important;background:rgba(255,255,255,.12)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
+#g-rail{background:rgba(18,20,24,.55);border-color:rgba(255,255,255,.14)}
+#g-rail a.on{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+/* ===== backdrop: clearer photo ===== */
+#g-bg{filter:blur(2.5px) brightness(1.06) saturate(1.06)!important;transform:scale(1.04)}
+#g-veil{background:linear-gradient(180deg,rgba(6,9,13,.06),rgba(6,9,13,.22) 60%,rgba(6,9,13,.34))!important}
+/* ===== calmer gradient variant: black / deep blue only ===== */
+body.glass-grad #g-bg{background:
+  radial-gradient(1000px 700px at 78% 0%, rgba(28,58,96,.55) 0%, rgba(28,58,96,0) 62%),
+  radial-gradient(760px 560px at 6% 96%, rgba(16,38,56,.55) 0%, rgba(16,38,56,0) 60%),
+  linear-gradient(165deg,#0a1120,#04060a 78%)!important;filter:none!important;transform:none!important}
+body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(3,5,9,.08),rgba(3,5,9,.26))!important}
+/* ===== wider page so the backdrop shows around the cards ===== */
+@media (min-width:1100px){
+  html.glass .b-wrap,html.glass .b-topin,html.glass .b-foot,html.glass .app-navwrap{max-width:720px}
+}
+</style>
+
+<style id="dfr-glass-v3">
+/* ===== ONE frosted window: no separate cards ===== */
+html.glass #g-bg{filter:blur(0.5px) brightness(1.14) saturate(1.08)!important;transform:scale(1.02)}
+html.glass #g-veil{background:none!important}
+html.glass .b-top{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.glass .b-topin{max-width:900px}
+html.glass .b-wrap{
+  max-width:900px!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
+  background:rgba(18,20,24,.18)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid rgba(255,255,255,.18)!important;border-radius:28px!important;
+  box-shadow:0 26px 64px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)!important}
+/* every section inside the window is bare, divided by a hairline */
+html.glass #main>*,html.glass .b-wrap>.pbar{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  padding:18px 2px!important;margin:0!important}
+html.glass #main>*+*{border-top:1px solid rgba(255,255,255,.08)!important}
+html.glass #main .b-card,html.glass #main .b-hero,html.glass #main .pbar,html.glass #main .b-sc,
+html.glass #main .b-next,html.glass #main .b-plot,
+html.glass #main .g-tint-a,html.glass #main .g-tint-b,html.glass #main .g-tint-c,html.glass #main .g-tint-d{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* nested rows/panels: only a whisper, no shadow */
+html.glass #main .b-card .b-card,html.glass #main .b-hero .b-card,html.glass #main .b-plot,html.glass #main .b-bars{
+  background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.06)!important;
+  box-shadow:none!important;border-radius:16px!important}
+html.glass #main .b-plot,html.glass #main .b-bars{padding:12px!important}
+/* the filter bar becomes a plain strip inside the window */
+html.glass #main .pbar{border-bottom:1px solid rgba(255,255,255,.08)!important;padding:16px 2px!important}
+html.glass #main .pchip{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important}
+html.glass #main .pchip.on{background:rgba(45,212,191,.28)!important;border-color:rgba(45,212,191,.6)!important;color:#fff!important}
+html.glass #main .p-slide{background:rgba(45,212,191,.24)!important;box-shadow:inset 0 0 0 1px rgba(45,212,191,.55)!important}
+/* ===== text: white, high contrast, light shadow ===== */
+html.glass #main *,html.glass #main{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.glass #main .eyebrow,html.glass #main .c3-meta,html.glass #main .b-lab,html.glass #main .b-sub,
+html.glass #main .b-nlab,html.glass #main .b-splitlab,html.glass #main .note,html.glass #main .b-meta,
+html.glass #main .b-rank .nm,html.glass #main .b-rank .t,html.glass #main .b-list>div,
+html.glass #main .b-foot,html.glass #main .b-b .val{color:rgba(255,255,255,.86)!important}
+html.glass #main .b-x span{color:rgba(255,255,255,.62)!important}
+html.glass #main .b-ptot,html.glass #main .b-big .n,html.glass #main .b-nnum,html.glass #main .b-sc .v,
+html.glass #main .b-rank .d,html.glass #main .b-splitlab b{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+/* ===== accents: blue / green only ===== */
+html.glass #main .pill,html.glass #main .w1,html.glass #main .val{color:#7ee7ff!important}
+html.glass #main .b-b .bar{background:linear-gradient(180deg,#7dd3fc,#2dd4bf)!important;box-shadow:0 0 16px rgba(45,212,191,.35)!important}
+html.glass #main .b-b.top .bar{background:linear-gradient(180deg,#a7f3d0,#22c55e)!important;box-shadow:0 0 18px rgba(34,197,94,.4)!important}
+html.glass #main .b-b .bar[style*="transparent"]{background:transparent!important;border-top-color:rgba(255,255,255,.28)!important;box-shadow:none!important}
+html.glass #main .c3-col i{background:linear-gradient(180deg,#7dd3fc,#2dd4bf)!important;box-shadow:0 8px 22px rgba(45,212,191,.3)!important}
+html.glass #main .c3-col i.b2{background:linear-gradient(180deg,#a7f3d0,#22c55e)!important;box-shadow:0 8px 22px rgba(34,197,94,.3)!important}
+html.glass #main .b-rbar i{background:linear-gradient(90deg,#7dd3fc,#22c55e)!important}
+html.glass #main .b-splitbar{background:rgba(255,255,255,.18)!important}
+html.glass #main .b-splitbar i.a{background:linear-gradient(90deg,#22c55e,#4ade80)!important}
+html.glass #main .b-splitbar i.b{background:linear-gradient(90deg,#38bdf8,#7dd3fc)!important}
+/* dividers inside lists stay hairline */
+html.glass #main .b-rank,html.glass #main .b-list>div,html.glass #main .b-cause,html.glass #main .b-sc{
+  border-color:rgba(255,255,255,.08)!important;background:transparent!important}
+/* dock + rail sit on the photo */
+html.glass #tabbarhost .tabbar{background:rgba(18,20,24,.34)!important;border-color:rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+#g-rail{background:rgba(18,20,24,.34);border-color:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html.glass .b-foot{color:rgba(255,255,255,.8)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.glass .b-big{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:0 10px!important}
+html.glass .b-big .prov{margin:0!important;align-self:center!important;background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important}
+/* gradient variant: same window, deep blue-black backdrop */
+body.glass-grad #g-bg{background:
+  radial-gradient(1000px 700px at 78% 0%, rgba(30,64,104,.55) 0%, rgba(30,64,104,0) 62%),
+  radial-gradient(760px 560px at 6% 96%, rgba(16,40,60,.55) 0%, rgba(16,40,60,0) 60%),
+  linear-gradient(165deg,#0a1120,#04060a 78%)!important;filter:none!important;transform:none!important}
+</style>
+
+<style id="dfr-glass-motion2">
+/* ===== smoother motion: strong ease-out, longer, transform/opacity only ===== */
+html.glass .a-card{animation-duration:.6s!important;animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-bars .b-b .bar.a-bar{transition:transform .9s cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-rbar i.a-rbar{transition:transform .85s cubic-bezier(.22,1,.36,1)!important}
+html.glass svg .dnsg{transition:stroke-dasharray 1s cubic-bezier(.22,1,.36,1)!important}
+html.glass .p-slide{transition:transform .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1)!important}
+html.glass .p-anim .pchip{transition:background-color .42s cubic-bezier(.22,1,.36,1),border-color .42s cubic-bezier(.22,1,.36,1),color .42s cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-card,html.glass .b-hero{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1),border-color .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #tabbarhost .tab{transition:background-color .25s cubic-bezier(.22,1,.36,1),color .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #tabbarhost .tabbar{animation-duration:.85s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+html.glass #g-rail{animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
+html.glass #main .b-cause,html.glass #main .b-rank,html.glass #main .b-list>div,html.glass #main .b-sc{
+  transition:background-color .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #g-bg{transition:transform .18s linear;will-change:transform}
+html.glass #main{transition:opacity .3s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion: reduce){
+  html.glass .a-card,html.glass .b-bars .b-b .bar.a-bar,html.glass .b-rbar i.a-rbar,
+  html.glass #tabbarhost .tabbar,html.glass #g-rail{animation:none!important;transition:none!important}
+  html.glass #g-bg{transition:none!important}
+}
+</style>
+<style id="dfr-glass-v3b">
+/* ===== wide-window tuning: bars and sections scale with the wider frame ===== */
+@media (min-width:1100px){
+  html.glass .b-hero .c3-chart{height:auto!important}
+  html.glass .c3-bars,html.glass .c3-col{height:172px!important}
+  html.glass .c3-col i{width:min(40%,180px)!important}
+  html.glass #main>*{padding:16px 4px!important}
+  html.glass #main .b-big .n{font-size:88px!important;line-height:1!important}
+  html.glass #main .c3-chart{max-width:560px!important;margin:0 auto!important}
+  html.glass #main .c3-chart .c3-col i{width:min(46%,150px)!important}
+  html.glass #main .b-cause{grid-template-columns:max-content max-content!important;grid-auto-columns:max-content!important;justify-content:start!important;column-gap:16px!important}
+  html.glass #main .b-cause,html.glass #main .b-list>div{grid-auto-flow:column!important;justify-content:start!important;gap:14px!important;align-items:center!important}
+  html.glass #main .b-cause>span,html.glass #main .b-list>div>span{max-width:62ch}
+}
+</style>
+<style id="dfr-glass-v3f">
+/* ===== compact right-aligned rows, no dead glass ===== */
+html.glass #main .c3-facts{align-items:flex-start!important;gap:4px!important}
+html.glass #main .c3-facts>div.g-row{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:520px!important;max-width:100%!important;margin:0!important;padding:6px 0!important}
+html.glass #main .c3-facts>div.g-row>span:first-child{min-width:104px}
+html.glass #main .c3-facts>div.g-row>b{min-width:56px;text-align:left!important;font-weight:700}
+.g-track{display:block;flex:1 1 auto;height:8px;border-radius:6px;background:rgba(255,255,255,.13);overflow:hidden}
+.g-fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7dd3fc,#2dd4bf);transition:width .9s cubic-bezier(.22,1,.36,1)}
+html.glass #main .b-ch{justify-content:flex-start!important;gap:18px!important}
+/* ===== OEE hero: two columns, left one carries the component bars ===== */
+html.glass #main .b-hero.g-hero2{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;column-gap:34px!important;align-items:start!important}
+html.glass #main .b-hero.g-hero2 .g-heroR{min-width:0}
+html.glass #main .b-hero.g-hero2 .g-heroL{min-width:0;padding:4px 0 0}
+.g-heroL-h{font-size:12px;letter-spacing:.06em;opacity:.72;margin:0 0 14px}
+.g-mrow{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+.g-mlab{width:24px;font-size:13px;font-weight:700;opacity:.92;text-align:center}
+.g-mval{width:54px;font-size:13px;font-weight:700;text-align:left}
+.g-mrow .g-track{flex:1 1 auto;height:9px}
+/* ===== the long mixed details line ===== */
+html.glass #main .b-hero .note.g-note{max-width:440px!important;margin:12px 0 0!important;margin-inline-start:0!important;font-size:12.5px!important;line-height:1.95!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere}
 </style>
 </head>
 <body class="tabbar-fixed">
@@ -3433,7 +3715,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var kids = root.children;
     Array.prototype.forEach.call(kids, function (el, i) {
       el.classList.add('a-card');
-      el.style.transitionDelay = Math.min(480, i * 80) + 'ms';
+      el.style.transitionDelay = Math.min(560, i * 100) + 'ms';
     });
     requestAnimationFrame(function () {
       Array.prototype.forEach.call(kids, function (el) { el.classList.add('on'); });
@@ -3471,7 +3753,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     if (withNumbers) {
       var nums = root.querySelectorAll('.b-big .n,.b-nnum,.b-sc .v,.b-ptot');
       Array.prototype.forEach.call(nums, function (el, i) {
-        setTimeout(function () { countUp(el, 900); }, Math.min(300, i * 60));
+        setTimeout(function () { countUp(el, 1100); }, Math.min(300, i * 60));
       });
     }
 
@@ -3507,5 +3789,232 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 })();
 </script>
 
+<script id="dfr-glass-js">
+(function () {
+  'use strict';
+  try { localStorage.setItem('dfr.dash.dark', 'true'); } catch (e) {}
+  document.documentElement.classList.add('glass', 'dark');
+  var keepDark = function () {
+    if (!document.documentElement.classList.contains('dark')) document.documentElement.classList.add('dark');
+  };
+  new MutationObserver(keepDark).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  [0, 60, 200, 600, 1500, 3000].forEach(function (t) { setTimeout(keepDark, t); });
+  document.body.classList.add('glass', 'glass-photo');
+
+  var bg = document.createElement('div'); bg.id = 'g-bg'; bg.style.backgroundImage = 'url(glass-bg.jpg)';
+  var veil = document.createElement('div'); veil.id = 'g-veil';
+  document.body.insertBefore(veil, document.body.firstChild);
+  document.body.insertBefore(bg, veil);
+
+  var T = [
+    ['overview', '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>'],
+    ['breakdowns', '<path d="M12 3.2 2.6 20h18.8L12 3.2Z"/><path d="M12 9.4v4.6"/><path d="M12 17.2h.01"/>'],
+    ['oee', '<path d="M12 20.8a8.8 8.8 0 1 1 8.8-8.8"/><path d="M12 12l4.6-4.6"/><circle cx="12" cy="12" r="1.4"/>'],
+    ['drum', '<rect x="4" y="3.2" width="16" height="17.6" rx="3"/><path d="M8 8.4h8"/><path d="M8 12h8"/><path d="M8 15.6h5"/>']
+  ];
+  var rail = document.createElement('aside');
+  rail.id = 'g-rail';
+  rail.innerHTML = T.map(function (t) {
+    return '<a href="#" data-gtab="' + t[0] + '" aria-label="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[1] + '</svg></a>';
+  }).join('');
+  document.body.appendChild(rail);
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('[data-gtab]') : null;
+    if (a) {
+      e.preventDefault();
+      var tab = document.querySelector('#tabbarhost .tab[data-view="' + a.getAttribute('data-gtab') + '"]');
+      if (tab) tab.click();
+      setTimeout(sync, 30);
+      return;
+    }
+    if (e.target && e.target.id === 'g-switch') {
+      var photo = document.body.classList.toggle('glass-photo');
+      document.body.classList.toggle('glass-grad', !photo);
+      e.target.textContent = photo ? 'خلفية: صورة' : 'خلفية: لون';
+    }
+  });
+
+  function sync() {
+    var on = document.querySelector('#tabbarhost .tab.on');
+    var v = on ? on.getAttribute('data-view') : 'overview';
+    Array.prototype.forEach.call(document.querySelectorAll('#g-rail a'), function (a) {
+      a.classList.toggle('on', a.getAttribute('data-gtab') === v);
+    });
+  }
+
+  var tints = ['g-tint-a', 'g-tint-b', 'g-tint-c', 'g-tint-d'];
+  function tint() {
+    var main = document.getElementById('main');
+    if (!main) return;
+    var i = 0;
+    Array.prototype.forEach.call(main.children, function (el) {
+      if (!/b-card|b-hero/.test(el.className)) return;
+      el.classList.add(tints[i % 4]);
+      i++;
+    });
+  }
+
+  function boot() {
+    var btns = document.querySelector('.b-btns');
+    if (btns && !document.getElementById('g-switch')) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = 'g-switch'; b.className = 'b-theme'; b.textContent = 'خلفية: صورة';
+      btns.insertBefore(b, btns.firstChild);
+    }
+    tint(); sync();
+    var main = document.getElementById('main');
+    if (main) new MutationObserver(function () { setTimeout(function () { tint(); sync(); }, 40); }).observe(main, { childList: true });
+    setTimeout(sync, 500); setTimeout(sync, 1500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+
+<script id="dfr-glass-motion-js">
+(function () {
+  'use strict';
+  var reduce = false;
+  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  /* stagger: blocks creep in from below / from the side, one after another */
+  function stagger() {
+    var main = document.getElementById('main');
+    if (!main) return;
+    var i = 0;
+    Array.prototype.forEach.call(main.children, function (el) {
+      if (!/b-card|b-hero|pbar/.test(el.className)) return;
+      el.style.setProperty('--gd', Math.min(620, i * 90) + 'ms');
+      if (i % 4 === 2) { el.style.setProperty('--gx', '-22px'); el.style.setProperty('--gy', '10px'); }
+      else if (i % 4 === 3) { el.style.setProperty('--gx', '22px'); el.style.setProperty('--gy', '10px'); }
+      else { el.style.setProperty('--gx', '0px'); el.style.setProperty('--gy', '28px'); }
+      i++;
+    });
+  }
+
+  /* soft parallax on the backdrop */
+  function parallax() {
+    if (reduce) return;
+    var bg = document.getElementById('g-bg');
+    if (!bg) return;
+    var y = 0, ticking = false;
+    window.addEventListener('scroll', function () {
+      y = window.scrollY || window.pageYOffset || 0;
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        var base = document.body.classList.contains('glass-grad') ? '' : 'blur(7px) brightness(1.05) saturate(115%)';
+        bg.style.transform = 'translate3d(0,' + (y * 0.06).toFixed(2) + 'px,0) scale(1.10)';
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+
+  function start() {
+    stagger(); parallax();
+    var main = document.getElementById('main');
+    if (main) new MutationObserver(function () { setTimeout(stagger, 25); }).observe(main, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
+<script id="dfr-glass-v2-js">
+(function () {
+  'use strict';
+  /* the day chart: a dash row is the "no report" line - drop its "—" label so it reads as a line, not a broken grid */
+  function tidyChart() {
+    var bars = document.querySelectorAll('#main .b-bars .b-b');
+    Array.prototype.forEach.call(bars, function (b) {
+      var bar = b.querySelector('.bar');
+      var val = b.querySelector('.val');
+      if (!bar || !val) return;
+      var empty = /transparent/.test(bar.getAttribute('style') || '');
+      if (empty) val.style.visibility = 'hidden';
+    });
+  }
+  function start() {
+    tidyChart();
+    var main = document.getElementById('main');
+    if (main) new MutationObserver(function () { setTimeout(tidyChart, 40); }).observe(main, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
+<script id="dfr-glass-fix">/* glass layout fix: compact right-aligned rows + OEE hero left panel */
+(function(){
+  var busy=false;
+  function txt(e){ return (e && e.textContent || '').trim(); }
+  function pct(s){ var m=(s||'').match(/(\d+(?:\.\d+)?)\s*%/); return m?Math.min(100,parseFloat(m[1])):0; }
+
+  function track(v){
+    var t=document.createElement('span'); t.className='g-track';
+    var f=document.createElement('span'); f.className='g-fill';
+    f.style.width=Math.max(3,Math.min(100,v))+'%';
+    t.appendChild(f); return t;
+  }
+
+  /* A) overview OEE facts rows: label + thin bar + value, one block on the right */
+  function fixFacts(){
+    document.querySelectorAll('#main .c3-facts').forEach(function(f){
+      f.querySelectorAll(':scope > div').forEach(function(row){
+        if(row.dataset.gfix) return;
+        var lab=row.querySelector('span'), val=row.querySelector('b');
+        if(!lab||!val) return;
+        row.dataset.gfix='1';
+        row.classList.add('g-row');
+        var v=pct(txt(val));
+        row.insertBefore(track(v), val);
+      });
+    });
+  }
+
+  /* B) OEE hero: right column keeps 61% + R x P x Q + note, left column gets mini bars */
+  function fixHero(){
+    var hero=document.querySelector('#main .b-hero');
+    if(!hero||hero.dataset.gfix) return;
+    var sub=hero.querySelector('.b-sub');
+    if(!sub) return;                        /* overview hero has no R x P x Q line */
+    hero.dataset.gfix='1';
+    var kids=[].slice.call(hero.children);
+    var right=document.createElement('div'); right.className='g-heroR';
+    kids.forEach(function(k){ right.appendChild(k); });
+    var left=document.createElement('div'); left.className='g-heroL';
+    var head=document.createElement('div'); head.className='g-heroL-h'; head.textContent='مكوّنات OEE';
+    left.appendChild(head);
+    var bs=[].slice.call(sub.children);
+    for(var i=0;i<bs.length;i++){
+      var b=bs[i];
+      if(b.tagName!=='B') continue;
+      var lab=bs[i+1]&&bs[i+1].tagName==='SPAN'?txt(bs[i+1]):'';
+      var row=document.createElement('div'); row.className='g-mrow';
+      var l=document.createElement('span'); l.className='g-mlab'; l.textContent=lab||'—';
+      var vv=document.createElement('span'); vv.className='g-mval'; vv.textContent=txt(b);
+      row.appendChild(l); row.appendChild(track(pct(txt(b)))); row.appendChild(vv);
+      left.appendChild(row);
+    }
+    hero.appendChild(right); hero.appendChild(left);
+    hero.classList.add('g-hero2');
+  }
+
+  /* C) the long mixed-language details line: right aligned, two lines, readable */
+  function fixNote(){
+    document.querySelectorAll('#main .b-hero .note').forEach(function(n){
+      if(n.dataset.gfix) return; n.dataset.gfix='1'; n.classList.add('g-note');
+    });
+  }
+
+  function run(){
+    if(busy) return; busy=true;
+    try{ fixFacts(); fixHero(); fixNote(); }catch(e){}
+    busy=false;
+  }
+  var t=null;
+  new MutationObserver(function(){ if(t) return; t=setTimeout(function(){ t=null; run(); },120); })
+    .observe(document.body,{childList:true,subtree:true});
+  run();
+})();
+</script>
 </body>
 </html>
