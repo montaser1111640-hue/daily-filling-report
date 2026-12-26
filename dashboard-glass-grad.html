@@ -894,9 +894,9 @@ body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(3,5,9,.08),rgba(3
 html.glass #g-bg{filter:blur(0.5px) brightness(1.14) saturate(1.08)!important;transform:scale(1.02)}
 html.glass #g-veil{background:none!important}
 html.glass .b-top{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.glass .b-topin{max-width:min(1240px,calc(100vw - 168px))}
+html.glass .b-topin{max-width:900px}
 html.glass .b-wrap{
-  max-width:min(1240px,calc(100vw - 168px))!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
+  max-width:900px!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
   background:rgba(18,20,24,.18)!important;
   -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
   border:1px solid rgba(255,255,255,.18)!important;border-radius:28px!important;
@@ -985,10 +985,12 @@ html.glass #main{transition:opacity .3s cubic-bezier(.22,1,.36,1)}
 /* ===== wide-window tuning: bars and sections scale with the wider frame ===== */
 @media (min-width:1100px){
   html.glass .b-hero .c3-chart{height:auto!important}
-  html.glass .c3-bars,html.glass .c3-col{height:196px!important}
-  html.glass .c3-col i{width:min(52%,240px)!important}
-  html.glass #main>*{padding:14px 6px!important}
+  html.glass .c3-bars,html.glass .c3-col{height:172px!important}
+  html.glass .c3-col i{width:min(40%,180px)!important}
+  html.glass #main>*{padding:16px 4px!important}
   html.glass #main .b-big .n{font-size:88px!important;line-height:1!important}
+  html.glass #main .b-cause,html.glass #main .b-list>div{grid-auto-flow:column!important;justify-content:start!important;gap:14px!important;align-items:center!important}
+  html.glass #main .b-cause>span,html.glass #main .b-list>div>span{max-width:62ch}
 }
 </style>
 </head>
