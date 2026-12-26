@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261226T180500Z-c4pv547c">
+<meta name="dfr-build" content="20261226T181500Z-c4pv5df9">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -2499,10 +2499,11 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       : '<div class="b-big"><span class="n">' + Math.round(o.oee * 100) + '</span><span class="u">% OEE</span>' + (covg.partial ? '<span class="prov">' + (LANG === 'ar' ? '\u0645\u0628\u062f\u0626\u064a' : 'provisional') + '</span>' : '') + '</div>' +
         '<div class="b-sub"><b>' + pct(o.avail) + '</b><span>R</span><span class="sep">\u00d7</span><b>' + pct(o.perf) + '</b><span>P</span><span class="sep">\u00d7</span><b>' + pct(o.q) + '</b><span>Q</span></div>';
 
-    var h = '<section class="b-hero"><div class="eyebrow">' + 'OEE — Overall Equipment Effectiveness · ' + periodLabel(state.period) + '</div>' +
-      big +
-      '<p class="note">' + o.shifts + ' shift' + (o.shifts === 1 ? '' : 's') + ' with a report \u00b7 ' +
-      (typeSummary(o) || kfmt(o.drumDrums) + ' drums') + ' \u00b7 ' + hhmm(o.down) + ' stopped</p></section>';
+    var h = '<section class="b-card c4kpi"><div class="c4kh"><i class="c4dot"></i><b>OEE</b><span>&middot;</span><span>' + esc(periodLabel(state.period)) + '</span>' +
+      (covg.partial ? '<span class="c4kdelta flat">\u0645\u0628\u062f\u0626\u064a</span>' : '') + '</div>' +
+      '<div class="c4ktop"><div class="c4kbig">' + (o.oee === null ? '&mdash;' : Math.round(o.oee * 100)) + '<span class="c4kunit">%</span></div>' +
+      '<div class="c4kstats">' + c4stat(o.avail === null ? '\u2014' : pct(o.avail), 'R') + c4stat(o.perf === null ? '\u2014' : pct(o.perf), 'P') + c4stat(o.q === null ? '\u2014' : pct(o.q), 'Q') + c4stat(o.shifts, '\u0648\u0631\u062f\u064a\u0629') + c4stat(hhmm(o.down), '\u062a\u0648\u0642\u0641') + '</div></div>' +
+      '<p class="note">' + (typeSummary(o) || kfmt(o.drumDrums) + ' drums') + '</p></section>';
 
 
 
@@ -3041,7 +3042,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     } else {
       body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-win-add="1">+ ' + trText('Add production times') + '</button></div>';
     }
-    body += '<div class="b-causes c4rej">';
+    body += '<div class="b-causes">';
     if (!rows.length) {
             body += '<div class="b-cause" style="grid-template-columns:1fr"><span>' + trText('Nothing saved in this period.') +
         '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + trText('Entries saved in other periods are not listed here; change the period to see them.') + '</span></span></div>';
@@ -3148,7 +3149,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     } else {
       body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-rej-add="1">+ ' + trText('Add rejected units') + '</button></div>';
     }
-    body += '<div class="b-causes">';
+    body += '<div class="b-causes c4rej">';
     if (!rows.length) {
             body += '<div class="b-cause" style="grid-template-columns:1fr"><span>' + trText('Nothing saved in this period.') +
         '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + trText('Entries saved in other periods are not listed here; change the period to see them.') + '</span></span></div>';
