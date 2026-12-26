@@ -891,12 +891,12 @@ body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(3,5,9,.08),rgba(3
 
 <style id="dfr-glass-v3">
 /* ===== ONE frosted window: no separate cards ===== */
-html.glass #g-bg{filter:blur(1px) brightness(1.14) saturate(1.08)!important;transform:scale(1.02)}
+html.glass #g-bg{filter:blur(0.5px) brightness(1.14) saturate(1.08)!important;transform:scale(1.02)}
 html.glass #g-veil{background:none!important}
 html.glass .b-top{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.glass .b-topin{max-width:752px}
+html.glass .b-topin{max-width:min(1240px,calc(100vw - 168px))}
 html.glass .b-wrap{
-  max-width:752px!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
+  max-width:min(1240px,calc(100vw - 168px))!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
   background:rgba(18,20,24,.18)!important;
   -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
   border:1px solid rgba(255,255,255,.18)!important;border-radius:28px!important;
