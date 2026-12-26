@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261226T173500Z-c4pvd822">
+<meta name="dfr-build" content="20261226T180500Z-c4pv547c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -898,6 +898,35 @@ body{color:var(--ds-ink)}
   .c4chip{font-size:10px}
   .c4kbig{font-size:52px}
 }
+</style>
+<style id="c4theme8">
+/* label panel: closed by default, opens on rail hover */
+#tabbarhost{opacity:0;pointer-events:none;transform:translateX(10px);transition:opacity .16s ease,transform .16s ease}
+body.c4lbl #tabbarhost{opacity:1;pointer-events:auto;transform:none}
+@media (min-width:701px){.b-wrap{margin-inline-start:84px}}
+/* KPI card: number hero + stat row + filled bars */
+.c4kpi{padding:20px 20px 14px}
+.c4ktop{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:6px 0 2px}
+.c4kbig{font-size:64px;line-height:1;letter-spacing:-3px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px}
+.c4kunit{font-size:12px;font-weight:500;letter-spacing:0;color:#8a9199}
+.c4kstats{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end;padding-bottom:6px}
+.c4kstat b{display:block;font-size:17px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:#0c0e10}
+.c4kstat span{display:block;font-size:10.5px;color:#9aa1a9;margin-top:3px}
+.c4bars{display:flex;align-items:flex-end;gap:5px;height:118px;margin-top:14px;padding-top:12px;border-top:1px solid #f1f3f5}
+.c4bar{flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end}
+.c4bar i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#1b7a4b,#0f5132)}
+.c4bar.z i{background:#e9ecef}
+.c4bar.top i{background:linear-gradient(180deg,#0f5132,#0a3d25)}
+.c4x{display:flex;gap:5px;margin-top:6px}
+.c4x span{flex:1 1 0;text-align:center;font-size:9.5px;color:#a8aeb5;min-width:0}
+/* package-type tiles */
+.c4tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.c4tile{border:1px solid var(--c4line);border-radius:12px;padding:9px 11px;font-size:11.5px;color:#3d4650;background:#fafbfc;line-height:1.5}
+/* OEE rejected rows: two per row, tighter */
+.c4rej{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;padding:2px 14px 10px}
+.c4rej .b-cause{padding:9px 0;font-size:12.5px}
+@media (max-width:900px){.c4tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.c4rej{grid-template-columns:1fr}}
+@media (max-width:700px){.c4kbig{font-size:46px;letter-spacing:-2px}.c4kstats{gap:16px}.c4bars{height:96px}}
 </style>
 </head>
 <body class="tabbar-fixed">
@@ -2650,22 +2679,25 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
       return { d: x.d, units: units, tons: tons, stops: stops, mins: mins, M: M, N: N, E: E, noHead: rows - head, rows: rows, n: x.recs.length };
     }).reverse();
   }
+  function c4stat(v, k) {
+    return '<div class="c4kstat"><b>' + v + '</b><span>' + k + '</span></div>';
+  }
   function c4dots(recs) {
     var p = state.period, by = {}, todayIso = iso(today());
     recs.forEach(function (r) { if (r.date) by[r.date] = (by[r.date] || 0) + rDrums(r); });
     var endIso = p.to < todayIso ? p.to : todayIso;
-    var days = [], d0 = new Date(p.from + 'T00:00:00'), d1 = new Date(endIso + 'T00:00:00');
-    var guard = 0;
-    while (d0 <= d1 && guard++ < 400) { var k = iso(d0); days.push({ d: k, recs: [{ _v: by[k] || 0 }] }); d0.setDate(d0.getDate() + 1); }
-    var vals = days.map(function (x) { return x.recs[0]._v; });
-    var mx = Math.max.apply(null, vals.concat([1])), STEPS = 14, top = vals.indexOf(mx);
-    var cols = days.map(function (x, i) {
-      var fill = Math.round(vals[i] * STEPS / mx), cells = '';
-      for (var k = 0; k < STEPS; k++) cells += '<i class="' + (k < fill ? 'f' : '') + '"></i>';
-      return '<div class="c4col' + (i === top && vals[i] ? ' top' : '') + '" title="' + esc(x.d) + ' · ' + kfmt(vals[i]) + '">' + cells + '</div>';
+    var days = [], d0 = new Date(p.from + 'T00:00:00'), d1 = new Date(endIso + 'T00:00:00'), guard = 0;
+    while (d0 <= d1 && guard++ < 400) { days.push(iso(d0)); d0.setDate(d0.getDate() + 1); }
+    var vals = days.map(function (d) { return by[d] || 0; });
+    var mx = Math.max.apply(null, vals.concat([1]));
+    var bars = days.map(function (d, i) {
+      var h = vals[i] ? Math.max(4, Math.round(vals[i] * 100 / mx)) : 2;
+      return '<div class="c4bar' + (vals[i] ? '' : ' z') + (vals[i] === mx && vals[i] ? ' top' : '') + '" title="' + esc(d) + ' \u00b7 ' + kfmt(vals[i]) + '"><i style="height:' + h + '%"></i></div>';
     }).join('');
-    var labs = days.map(function (x) { return '<span>' + (+x.d.slice(8, 10)) + '</span>'; }).join('');
-    return '<div class="c4dots">' + cols + '</div><div class="c4x">' + labs + '</div>';
+    var labs = days.map(function (d, i) {
+      return '<span>' + ((i % 5 === 0 || i === days.length - 1) ? (+d.slice(8, 10)) : '') + '</span>';
+    }).join('');
+    return '<div class="c4bars">' + bars + '</div><div class="c4x">' + labs + '</div>';
   }
   function c4needs(recs, a) {
     var items = [], p = state.period, man = state.manual || [];
@@ -2697,18 +2729,21 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var prev = c4prevTotals();
     var delta = prev.drums ? Math.round((a.drums - prev.drums) * 1000 / prev.drums) / 10 : null;
     var totalM = a.stops.reduce(function (s, x) { return s + x.mins; }, 0);
+    var rows0 = c4rows(recs);
+    var perDay = rows0.length ? Math.round(a.drums / rows0.length) : 0;
     var h = '<section class="b-card c4kpi">' +
-      '<div class="c4kh"><i class="c4dot"></i><b>البراميل</b><span>&middot;</span><span>' + esc(periodLabel(state.period)) + '</span></div>' +
-      '<div class="c4krow"><div class="c4kbig">' + kfmt(a.drums) + '</div>' +
-      (delta === null ? ''
-        : '<span class="c4kdelta ' + (delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat')) + '">' + (delta > 0 ? '+' : '') + delta + '%</span>') +
-      '<div class="c4ksub">' + tfmt(a.tons) + ' طن &middot; ' + a.reports + ' تقرير</div></div>' +
+      '<div class="c4kh"><i class="c4dot"></i><b>\u0627\u0644\u0628\u0631\u0627\u0645\u064a\u0644</b><span>&middot;</span><span>' + esc(periodLabel(state.period)) + '</span>' +
+      (delta === null ? '' : '<span class="c4kdelta ' + (delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat')) + '">' + (delta > 0 ? '+' : '') + delta + '%</span>') + '</div>' +
+      '<div class="c4ktop"><div class="c4kbig">' + kfmt(a.drums) + '<span class="c4kunit">\u0628\u0631\u0645\u064a\u0644</span></div>' +
+      '<div class="c4kstats">' + c4stat(tfmt(a.tons), '\u0637\u0646') + c4stat(a.reports, '\u062a\u0642\u0631\u064a\u0631') +
+      c4stat(kfmt(perDay), '\u0628\u0631\u0645\u064a\u0644/\u064a\u0648\u0645') + c4stat(a.stops.length, '\u0648\u0642\u0641\u0629') +
+      c4stat(hhmm(totalM), '\u0645\u062f\u0629 \u0627\u0644\u0648\u0642\u0641') + '</div></div>' +
       c4dots(recs) +
-      '<div class="c4kfoot"><span>' + (delta === null ? 'مفيش فترة سابقة كاملة للمقارنة' : 'مقارنة بـ ' + esc(prev.from) + ' → ' + esc(prev.to)) + '</span>' +
-      '<span>' + a.stops.length + ' وقفة &middot; ' + hhmm(totalM) + '</span></div>' +
+      '<div class="c4kfoot"><span>' + (delta === null ? '\u0645\u0641\u064a\u0634 \u0641\u062a\u0631\u0629 \u0633\u0627\u0628\u0642\u0629 \u0643\u0627\u0645\u0644\u0629 \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629' : '\u0645\u0642\u0627\u0631\u0646\u0629 \u0628\u0640 ' + esc(prev.from) + ' \u2192 ' + esc(prev.to)) + '</span>' +
+      '<span>' + rows0.length + ' \u064a\u0648\u0645 \u0641\u064a\u0647 \u062a\u0642\u0631\u064a\u0631</span></div>' +
       '</section>';
 
-    var rows = c4rows(recs), needs = c4needs(recs, a);
+    var rows = rows0, needs = c4needs(recs, a);
     h += '<div class="c4grid">' +
       '<section class="b-card"><div class="b-ch"><h2>اليوم باليوم</h2><span class="hint">' + rows.length + ' يوم</span></div>' +
       '<div class="c4twrap"><table class="c4tbl"><thead><tr><th>التاريخ</th><th>الوردية</th><th>براميل</th><th>طن</th><th>وقفات</th><th>الحالة</th></tr></thead><tbody>' +
@@ -3006,7 +3041,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     } else {
       body += '<div style="padding:0 14px 10px"><button type="button" class="m-btn m-btn-main" data-win-add="1">+ ' + trText('Add production times') + '</button></div>';
     }
-    body += '<div class="b-causes">';
+    body += '<div class="b-causes c4rej">';
     if (!rows.length) {
             body += '<div class="b-cause" style="grid-template-columns:1fr"><span>' + trText('Nothing saved in this period.') +
         '<br><span style="font-size:11.5px;color:var(--ds-ink-2)">' + trText('Entries saved in other periods are not listed here; change the period to see them.') + '</span></span></div>';
@@ -3288,10 +3323,11 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     });
     var rows = Object.keys(a.products).map(function (k) { return { nm: k, d: a.products[k], t: tfmt(pt[k] || 0) + ' t' }; })
       .sort(function (x, y) { return y.d - x.d; });
-    var h = '<section class="b-hero"><div class="eyebrow">Production &middot; ' + periodLabel(state.period) + '</div>' +
-      '<div class="b-big"><span class="n">' + kfmt(a.drums) + '</span><span class="u">units</span></div>' +
-      '<div class="b-sub"><b>' + tfmt(a.tons) + '</b><span>tons</span><span class="sep">|</span><span>' + rows.length + ' product' + (rows.length === 1 ? '' : 's') + '</span></div>' +
-      unitsBox(a.units) + '<p class="note">' + a.reports + ' report' + (a.reports === 1 ? '' : 's') + ' in this period</p></section>';
+    var h = '<section class="b-card c4kpi"><div class="c4kh"><i class="c4dot"></i><b>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</b><span>&middot;</span><span>' + esc(periodLabel(state.period)) + '</span></div>' +
+      '<div class="c4ktop"><div class="c4kbig">' + kfmt(a.drums) + '<span class="c4kunit">\u0648\u062d\u062f\u0629</span></div>' +
+      '<div class="c4kstats">' + c4stat(tfmt(a.tons), '\u0637\u0646') + c4stat(rows.length, '\u0645\u0646\u062a\u062c') + c4stat(a.reports, '\u062a\u0642\u0631\u064a\u0631') + '</div></div>' +
+      (a.units && a.units.length > 1 ? '<div class="c4tiles">' + a.units.map(function (u) { return '<div class="c4tile">' + unitLine(u) + '</div>'; }).join('') + '</div>' : '') +
+      '</section>';
     if (!state.recs.length) { h += emptyCard('Products come from the production rows of each saved report.'); return h; }
     if (!recs.length) { h += emptyPeriodCard(); return h; }
     if (!rows.length) { h += card('By product', 'none', '<div class="b-causes"><div class="b-cause" style="grid-template-columns:1fr"><span>No production rows in this period.</span></div></div>'); return h; }
@@ -3655,6 +3691,12 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     cta.addEventListener('click', function () { location.reload(); });
     btns.appendChild(cta);
   }
+
+
+  rail.addEventListener('mouseenter', function () { document.body.classList.add('c4lbl'); });
+  rail.addEventListener('mouseleave', function () { document.body.classList.remove('c4lbl'); });
+  rail.addEventListener('focusin', function () { document.body.classList.add('c4lbl'); });
+  rail.addEventListener('focusout', function () { document.body.classList.remove('c4lbl'); });
 
   function sync() {
     var on = document.querySelector('#tabbarhost .tab.on');
