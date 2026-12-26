@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="56">
+<meta name="dfr-build" content="57">
 <script>
 (function () {
   try {
@@ -817,6 +817,66 @@ html.dark:has(.sa-card.dfr-login-shell) .nm-btn {
 <style id="dfr-ton-manual-style">
 .sr-ton-wrap{display:flex;align-items:center;gap:6px}.sr-ton-wrap .sr-i{width:auto;min-width:0;flex:1 1 auto;padding-inline-end:10px}.sr-ton-wrap .sr-auto{background:#f1efee;font-weight:600}.sr-ton-reset{flex:0 0 40px;width:40px;height:44px;border:1px solid var(--ds-hairline);border-radius:6px;background:var(--gf-cream);color:var(--gf-green);font:inherit;font-weight:700;cursor:pointer}.sr-ton-reset:active{background:#e4eee5}
 </style>
+<style id="dfr-ui2-css">
+/* ---- appearance segmented toggle (sun / moon) ---- */
+.sa-fact{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.nm-seg{position:static;margin:0 0 0 auto;display:flex;align-items:center;gap:2px;padding:2px;border-radius:999px;border:1px solid var(--ds-hairline);background:#fff;box-shadow:none;transform:scale(.94)}
+.nm-seg-b{appearance:none;-webkit-appearance:none;border:0;background:transparent;border-radius:999px;width:34px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--ds-ink-2);cursor:pointer;transition:background .18s ease,color .18s ease}
+.nm-seg-b.is-on{background:#efe9dc;color:var(--ds-ink)}
+/* ---- chips for short choice lists ---- */
+.sr-chips{display:flex;gap:6px;flex-wrap:nowrap}
+.sr-chip{flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:1px solid var(--ds-hairline);border-radius:999px;background:transparent;color:var(--ds-ink-2);font:inherit;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.sr-chip.is-on{background:#123a26;border-color:#123a26;color:#f3ead9;font-weight:600}
+/* ---- stepper for small integer counts ---- */
+.sr-step{display:flex;align-items:center;border:1px solid var(--ds-hairline);border-radius:999px;background:#fff;overflow:hidden;min-height:44px}
+.sr-step-btn{width:44px;min-height:44px;border:0;background:transparent;color:var(--ds-ink);font-size:20px;line-height:1;cursor:pointer}
+.sr-step-btn:active{background:rgba(0,0,0,.06)}
+.sr-step-i{flex:1 1 auto;min-width:0;width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:16px;color:var(--ds-ink);min-height:42px;padding:0}
+.sr-step-i:focus{outline:none}
+/* ---- full night theme: every surface moves together ---- */
+html.dark{--ds-page:#0b1220;--ds-ink:#e7eefc;--ds-ink-2:#9db0d0;--ds-hairline:#243350;--ds-teal:#5ad1c4;background:#0b1220}
+html.dark body{background:#0b1220;color:#e7eefc}
+html.dark .sa-card,html.dark .sr-sec,html.dark .sr-body,html.dark .st-card,html.dark .sr-rw,html.dark .sr-rwg{background:#131c30;border-color:#243350;color:#e7eefc}
+html.dark .sr-h{color:#e7eefc}
+html.dark .sr-peach .sr-h{background:#3a2b33;color:#ffd9c2}
+html.dark .sr-green .sr-h{background:#1d3a2c;color:#c8f0d4}
+html.dark .sr-blue .sr-h{background:#1c2f52;color:#dbe7ff}
+html.dark .sr-i,html.dark select.sr-i,html.dark .sr-step{background:#0f1830;border-color:#243350;color:#e7eefc}
+html.dark .sr-auto{background:#182643;color:#cfe0ff}
+html.dark .sr-l,html.dark .sr-note,html.dark .st-dur,html.dark .sr-sub{color:#9db0d0}
+html.dark .sr-acts-bar{background:#0d1526;border-top-color:#243350}
+html.dark .sr-acts-bar .sa-btn{background:#16233c;border-color:#2b3c5e;color:#e7eefc}
+html.dark .sr-acts-bar .sa-btn-primary{background:#17624a;border-color:#17624a;color:#eafff6}
+html.dark .sr-tabs.nav-bar{background:rgba(19,28,48,.94);border-color:#243350}
+html.dark .sr-tab{color:#9db0d0}
+html.dark .sr-tab.is-on{background:rgba(231,238,252,.14);color:#e7eefc}
+html.dark .dfr-warn-card{background:#131c30;color:#e7eefc}
+html.dark .dfr-warn-btn{color:#e7eefc;border-color:#243350}
+html.dark .nm-seg{background:#16213a;border-color:#23304d}
+html.dark .nm-seg-b{color:#9db0d0}
+html.dark .nm-seg-b.is-on{background:#2a3a5c;color:#eaf1ff}
+html.dark .sr-chip{border-color:#243350;color:#9db0d0}
+html.dark .sr-chip.is-on{background:#1b5e46;border-color:#1b5e46;color:#eafff6}
+html.dark .sr-ton-reset{background:#182643;color:#cfe0ff}
+html.dark .st-pill{background:#0f1830;border-color:#243350;color:#9db0d0}
+html.dark .st-pill.is-on{background:#1b5e46;color:#eafff6}
+html.dark .sr-addp{color:#5ad1c4}
+html.dark .st-empty,html.dark .st-legacy{color:#9db0d0}
+html.dark .sr-prev{color:#e7eefc}
+html.dark .sr-step-btn{color:#e7eefc}
+html.dark .sr-step-btn:active{background:rgba(255,255,255,.08)}
+/* night: glass variables go navy, so every panel, border and shadow moves together */
+html.dark{--lg-panel:rgba(24,36,60,.86);--lg-panel2:rgba(18,28,48,.90);--lg-brd:rgba(126,156,208,.30);--lg-brd2:rgba(126,156,208,.18);--lg-hi:rgba(255,255,255,.10);--lg-sh:0 16px 36px rgba(3,8,20,.55);--lg-ink:#e7eefc}
+html.dark body{background:radial-gradient(900px 520px at 12% -8%,rgba(30,58,110,.45),transparent 62%),radial-gradient(760px 420px at 112% 8%,rgba(64,120,190,.22),transparent 58%),radial-gradient(700px 600px at 50% 118%,rgba(18,40,80,.40),transparent 60%),#0b1220 !important}
+html.dark .sr-sec,html.dark .sa-hdr{background:var(--lg-panel) !important;border-color:var(--lg-brd) !important}
+html.dark .sr-i,html.dark select.sr-i,html.dark .sr-step{background:#101a30 !important;color:#e7eefc !important;border-color:#2a3a5c !important}
+html.dark .sr-auto{background:#16223c !important;color:#cfe0ff !important}
+html.dark .sr-acts-bar{background:rgba(12,19,35,.97) !important;border-top:1px solid #243350 !important}
+html.dark .sr-tabs.nav-bar{background:rgba(19,28,48,.95) !important;border-color:#243350 !important}
+html.dark .dfr-warn-card{background:#141f36 !important;border-color:#2a3a5c !important}
+html.dark .sr-step-i{color:#e7eefc !important}
+html.dark .sr-logo{background:rgba(238,236,230,.90) !important;border-color:rgba(126,156,208,.22) !important}
+</style>
 </head>
 
 
@@ -1467,6 +1527,17 @@ Error generating stack: `+a.message+`
       (0, h.jsx)("textarea", { ref: a, rows: 1, dir: "auto", className: `sr-i sr-ar sr-grow ${e || ""}`, value: t, onChange: (n) => l(n.target.value) })
     );
   }
+  function Step({ label: l, value: v, onChange: o }) {
+    const num = () => Number(v) || 0;
+    return (0, h.jsxs)("div", { className: "sr-f", children: [
+      (0, h.jsx)("span", { className: "sr-l", children: l }),
+      (0, h.jsxs)("div", { className: "sr-step", children: [
+        (0, h.jsx)("button", { type: "button", className: "sr-step-btn", "aria-label": "Decrease " + l, onClick: () => o(String(Math.max(0, num() - 1))), children: "\u2212" }),
+        (0, h.jsx)("input", { className: "sr-step-i", type: "text", inputMode: "numeric", "aria-label": l, value: v || "", onChange: (e) => { const x = e.target.value; if (/^[0-9]*$/.test(x)) o(x); } }),
+        (0, h.jsx)("button", { type: "button", className: "sr-step-btn", "aria-label": "Increase " + l, onClick: () => o(String(num() + 1)), children: "+" }),
+      ] }),
+    ] });
+  }
   function zs({ title: t, rows: l, onChange: e, listName: a, showPags = true, showQty = true }) {
     let n = (u, i, c) => e(l.map((f, s) => (s === u ? { ...f, [i]: c } : f)));
     return (0, h.jsxs)("div", {
@@ -1482,7 +1553,7 @@ Error generating stack: `+a.message+`
                 (0, h.jsx)(H, { label: "Brix", value: u.brix, onChange: (c) => n(i, "brix", c), mode: "decimal" }),
                 (0, h.jsx)(H, { label: "Weight", value: u.weight, onChange: (c) => n(i, "weight", c) }),
                 showPags ? (0, h.jsx)(H, { label: "Pags", value: u.name, onChange: (c) => n(i, "name", c), className: "sr-wide", list: a }) : null,
-                (showQty ? (0, h.jsx)(H, { label: "Quantity", value: u.qty, onChange: (c) => n(i, "qty", c), mode: "numeric" }) : null),
+                (showQty ? (0, h.jsx)(Step, { label: "Quantity", value: u.qty, onChange: (c) => n(i, "qty", c) }) : null),
                 l.length > 1 && (0, h.jsx)("button", { type: "button", className: "sr-x", "aria-label": "Remove row", onClick: () => e(l.filter((c, f) => f !== i)), children: "\xD7" }),
               ],
             },
@@ -1625,7 +1696,11 @@ Error generating stack: `+a.message+`
               className: "sr-grid",
               children: [
                 (0, h.jsx)(H, { label: "Pags", value: p.pags, list: "dl-pags", onChange: (u) => setP(si, i, { pags: u }) }),
-                (0, h.jsx)(H, { label: "PRODUCT TYPE", list: "dl-ptype", value: p.ptype, onChange: (u) => setP(si, i, { ptype: u }) }),
+                (0, h.jsxs)("div", { className: "sr-f", children: [
+                  (0, h.jsx)("span", { className: "sr-l", children: "PRODUCT TYPE" }),
+                  (0, h.jsx)("div", { className: "sr-chips", role: "group", "aria-label": "PRODUCT TYPE", children: ["Aseptic", "Frozen"].concat(p.ptype && p.ptype !== "Aseptic" && p.ptype !== "Frozen" ? [p.ptype] : []).map((v) =>
+                    (0, h.jsx)("button", { type: "button", className: "sr-chip" + (p.ptype === v ? " is-on" : ""), "aria-pressed": p.ptype === v, onClick: () => setP(si, i, { ptype: p.ptype === v ? "" : v }), children: v }, v)) }),
+                ] }),
                 (0, h.jsx)(H, { label: "DRUM", value: p.drum, list: "dl-drums", onChange: (u) => setP(si, i, { drum: u }) }),
                 (0, h.jsx)(H, { label: "Type of seedes", list: "dl-seeds", value: p.seeds, onChange: (u) => setP(si, i, { seeds: u }) }),
                 (0, h.jsx)(H, { label: "Type of heating", list: "dl-heating", value: p.heating, onChange: (u) => setP(si, i, { heating: u }) }),
@@ -1666,7 +1741,11 @@ Error generating stack: `+a.message+`
                     (0, h.jsx)(H, { label: "Production line", value: S.line, list: "dl-lines", onChange: (u) => setLine(si, u) }),
                     (0, h.jsx)(H, { label: "Date", type: "date", value: t.date, onChange: (u) => l({ ...t, date: u, day: ra(u).day }) }),
                     (0, h.jsx)(H, { label: "Day", value: a.day, auto: !0 }),
-                    (0, h.jsx)(H, { label: "Shift", list: "dl-shifts", value: t.shift, onChange: (u) => n("shift", u) }),
+                    (0, h.jsxs)("div", { className: "sr-f", children: [
+                      (0, h.jsx)("span", { className: "sr-l", children: "Shift" }),
+                      (0, h.jsx)("div", { className: "sr-chips", role: "group", "aria-label": "Shift", children: ["Morning", "Night"].concat(t.shift && t.shift !== "Morning" && t.shift !== "Night" ? [t.shift] : []).map((v) =>
+                        (0, h.jsx)("button", { type: "button", className: "sr-chip" + (t.shift === v ? " is-on" : ""), "aria-pressed": t.shift === v, onClick: () => n("shift", t.shift === v ? "" : v), children: v }, v)) }),
+                    ] }),
                   ],
                 }),
                 S.products.map((p, i) => block(p, i, si)),
@@ -1857,7 +1936,7 @@ Error generating stack: `+a.message+`
                   ] }),
                   (0, h.jsxs)("label", { className: "sr-ck", children: [(0, h.jsx)("input", { type: "checkbox", checked: u.yes, onChange: (f) => c({ yes: f.target.checked, no: f.target.checked ? !1 : u.no }) }), " Yes"] }),
                   (0, h.jsxs)("label", { className: "sr-ck", children: [(0, h.jsx)("input", { type: "checkbox", checked: u.no, onChange: (f) => c({ no: f.target.checked, yes: f.target.checked ? !1 : u.yes }) }), " No"] }),
-                  (0, h.jsx)(H, { label: "Quantity", value: u.qty, onChange: (f) => c({ qty: f }) }),
+                  (0, h.jsx)(Step, { label: "Quantity", value: u.qty, onChange: (f) => c({ qty: f }) }),
                   (0, h.jsx)(H, { label: "Time", value: u.time, onChange: (f) => c({ time: f }) }),
                   fixedName
                     ? null
@@ -1906,7 +1985,14 @@ Error generating stack: `+a.message+`
                       ]
                     })
                   ] }),
-                  (0, h.jsx)(H, { label: "Count", value: u.count || "", onChange: (f) => c({ count: f }), mode: "numeric" }),
+                  (0, h.jsxs)("div", { className: "sr-f", children: [
+                    (0, h.jsx)("span", { className: "sr-l", children: "Count" }),
+                    (0, h.jsxs)("div", { className: "sr-step", children: [
+                      (0, h.jsx)("button", { type: "button", className: "sr-step-btn", "aria-label": "Decrease count", onClick: () => c({ count: String(Math.max(0, (Number(u.count) || 0) - 1)) }), children: "\u2212" }),
+                      (0, h.jsx)("input", { className: "sr-step-i", type: "text", inputMode: "numeric", "aria-label": "Count", value: u.count || "", onChange: (f) => { const v = f.target.value; if (/^[0-9]*$/.test(v)) c({ count: v }); } }),
+                      (0, h.jsx)("button", { type: "button", className: "sr-step-btn", "aria-label": "Increase count", onClick: () => c({ count: String((Number(u.count) || 0) + 1) }), children: "+" }),
+                    ] }),
+                  ] }),
                   (0, h.jsx)(H, { label: "Note", value: u.note || "", onChange: (f) => c({ note: f }) }),
                   (0, h.jsx)("button", {
                     type: "button",
@@ -3924,18 +4010,42 @@ react/cjs/react-jsx-runtime.production.js:
   function isDark(){return document.documentElement.classList.contains("dark");}
   function apply(d){
     document.documentElement.classList.toggle("dark",!!d);
-    var b=document.getElementById("nmBtn");
-    if(b){b.innerHTML=d?'<svg viewBox=\'0 0 24 24\' width=\'14\' height=\'14\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\' stroke-linecap=\'round\' aria-hidden=\'true\'><circle cx=\'12\' cy=\'12\' r=\'4.5\' fill=\'currentColor\' stroke=\'none\'/><path d=\'M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.4 4.4l2.1 2.1M17.5 17.5l2.1 2.1M19.6 4.4l-2.1 2.1M6.5 17.5l-2.1 2.1\'/></svg> Light':'<svg viewBox=\'0 0 24 24\' width=\'14\' height=\'14\' fill=\'currentColor\' aria-hidden=\'true\'><path d=\'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\'/></svg> Night';b.setAttribute("aria-label",d?"Switch to light mode":"Switch to night mode");b.title=d?"Light mode":"Night mode";}
-  }
-  var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
+    var w=document.getElementById("nmBtn");
+    if(w){
+      var sun=w.querySelector('[data-m="light"]'), moon=w.querySelector('[data-m="moon"]');
+      if(sun){sun.classList.toggle("is-on",!d);sun.setAttribute("aria-pressed",String(!d));}
+      if(moon){moon.classList.toggle("is-on",!!d);moon.setAttribute("aria-pressed",String(!!d));}
+      w.setAttribute("aria-label",d?"Appearance: night":"Appearance: day");
+    }
+  }  var saved=null;try{saved=localStorage.getItem(KEY);}catch(e){}
   var dark=saved?saved==="dark":(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
   apply(dark);
   function mk(){
     if(document.getElementById("nmBtn"))return;
-    var b=document.createElement("button");
-    b.id="nmBtn";b.type="button";b.className="nm-btn";
-    b.onclick=function(){var d=!isDark();try{localStorage.setItem(KEY,d?"dark":"light");}catch(e){}apply(d);};
-    document.body.appendChild(b);
+    var w=document.createElement("div");
+    w.id="nmBtn";w.className="nm-seg";w.setAttribute("role","group");
+    var sun=document.createElement("button");
+    sun.type="button";sun.className="nm-seg-b";sun.setAttribute("data-m","light");
+    sun.setAttribute("aria-label","Day mode");sun.title="Day";
+    sun.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>';
+    var moon=document.createElement("button");
+    moon.type="button";moon.className="nm-seg-b";moon.setAttribute("data-m","moon");
+    moon.setAttribute("aria-label","Night mode");moon.title="Night";
+    moon.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+    function pick(d){try{localStorage.setItem(KEY,d?"dark":"light");}catch(e){}apply(d);}
+    sun.onclick=function(){pick(false);};
+    moon.onclick=function(){pick(true);};
+    w.appendChild(sun);w.appendChild(moon);
+    document.body.appendChild(w);
+    function place(){
+      var f=document.querySelector('.sa-fact');
+      if(f){ if(w.parentNode!==f){ w.classList.add("inline"); f.appendChild(w); apply(isDark()); } return true; }
+      return false;
+    }
+    var tries=0;
+    (function retry(){ if(!place() && tries++<40) setTimeout(retry,200); })();
+    try{ new MutationObserver(function(){ if(!place() && tries++<40) setTimeout(retry,200); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    setInterval(place,1500);
     apply(isDark());
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mk);else mk();
