@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="dfr-anim" content="anim2">
-<meta name="dfr-glass" content="glass7-grad">
+<meta name="dfr-glass" content="glass9-grad">
 <meta name="dfr-build" content="20261226T183800Z-e6d0a123">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -886,6 +886,99 @@ body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(3,5,9,.08),rgba(3
 /* ===== wider page so the backdrop shows around the cards ===== */
 @media (min-width:1100px){
   html.glass .b-wrap,html.glass .b-topin,html.glass .b-foot,html.glass .app-navwrap{max-width:720px}
+}
+</style>
+
+<style id="dfr-glass-v3">
+/* ===== ONE frosted window: no separate cards ===== */
+html.glass #g-bg{filter:blur(1px) brightness(1.14) saturate(1.08)!important;transform:scale(1.02)}
+html.glass #g-veil{background:none!important}
+html.glass .b-top{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.glass .b-topin{max-width:752px}
+html.glass .b-wrap{
+  max-width:752px!important;margin:14px auto 18px!important;padding:4px 20px 18px!important;
+  background:rgba(18,20,24,.18)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid rgba(255,255,255,.18)!important;border-radius:28px!important;
+  box-shadow:0 26px 64px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14)!important}
+/* every section inside the window is bare, divided by a hairline */
+html.glass #main>*,html.glass .b-wrap>.pbar{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  padding:18px 2px!important;margin:0!important}
+html.glass #main>*+*{border-top:1px solid rgba(255,255,255,.08)!important}
+html.glass #main .b-card,html.glass #main .b-hero,html.glass #main .pbar,html.glass #main .b-sc,
+html.glass #main .b-next,html.glass #main .b-plot,
+html.glass #main .g-tint-a,html.glass #main .g-tint-b,html.glass #main .g-tint-c,html.glass #main .g-tint-d{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* nested rows/panels: only a whisper, no shadow */
+html.glass #main .b-card .b-card,html.glass #main .b-hero .b-card,html.glass #main .b-plot,html.glass #main .b-bars{
+  background:rgba(255,255,255,.035)!important;border:1px solid rgba(255,255,255,.06)!important;
+  box-shadow:none!important;border-radius:16px!important}
+html.glass #main .b-plot,html.glass #main .b-bars{padding:12px!important}
+/* the filter bar becomes a plain strip inside the window */
+html.glass #main .pbar{border-bottom:1px solid rgba(255,255,255,.08)!important;padding:16px 2px!important}
+html.glass #main .pchip{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important}
+html.glass #main .pchip.on{background:rgba(45,212,191,.28)!important;border-color:rgba(45,212,191,.6)!important;color:#fff!important}
+html.glass #main .p-slide{background:rgba(45,212,191,.24)!important;box-shadow:inset 0 0 0 1px rgba(45,212,191,.55)!important}
+/* ===== text: white, high contrast, light shadow ===== */
+html.glass #main *,html.glass #main{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.glass #main .eyebrow,html.glass #main .c3-meta,html.glass #main .b-lab,html.glass #main .b-sub,
+html.glass #main .b-nlab,html.glass #main .b-splitlab,html.glass #main .note,html.glass #main .b-meta,
+html.glass #main .b-rank .nm,html.glass #main .b-rank .t,html.glass #main .b-list>div,
+html.glass #main .b-foot,html.glass #main .b-b .val{color:rgba(255,255,255,.86)!important}
+html.glass #main .b-x span{color:rgba(255,255,255,.62)!important}
+html.glass #main .b-ptot,html.glass #main .b-big .n,html.glass #main .b-nnum,html.glass #main .b-sc .v,
+html.glass #main .b-rank .d,html.glass #main .b-splitlab b{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+/* ===== accents: blue / green only ===== */
+html.glass #main .pill,html.glass #main .w1,html.glass #main .val{color:#7ee7ff!important}
+html.glass #main .b-b .bar{background:linear-gradient(180deg,#7dd3fc,#2dd4bf)!important;box-shadow:0 0 16px rgba(45,212,191,.35)!important}
+html.glass #main .b-b.top .bar{background:linear-gradient(180deg,#a7f3d0,#22c55e)!important;box-shadow:0 0 18px rgba(34,197,94,.4)!important}
+html.glass #main .b-b .bar[style*="transparent"]{background:transparent!important;border-top-color:rgba(255,255,255,.28)!important;box-shadow:none!important}
+html.glass #main .c3-col i{background:linear-gradient(180deg,#7dd3fc,#2dd4bf)!important;box-shadow:0 8px 22px rgba(45,212,191,.3)!important}
+html.glass #main .c3-col i.b2{background:linear-gradient(180deg,#a7f3d0,#22c55e)!important;box-shadow:0 8px 22px rgba(34,197,94,.3)!important}
+html.glass #main .b-rbar i{background:linear-gradient(90deg,#7dd3fc,#22c55e)!important}
+html.glass #main .b-splitbar{background:rgba(255,255,255,.18)!important}
+html.glass #main .b-splitbar i.a{background:linear-gradient(90deg,#22c55e,#4ade80)!important}
+html.glass #main .b-splitbar i.b{background:linear-gradient(90deg,#38bdf8,#7dd3fc)!important}
+/* dividers inside lists stay hairline */
+html.glass #main .b-rank,html.glass #main .b-list>div,html.glass #main .b-cause,html.glass #main .b-sc{
+  border-color:rgba(255,255,255,.08)!important;background:transparent!important}
+/* dock + rail sit on the photo */
+html.glass #tabbarhost .tabbar{background:rgba(18,20,24,.34)!important;border-color:rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+#g-rail{background:rgba(18,20,24,.34);border-color:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html.glass .b-foot{color:rgba(255,255,255,.8)!important;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+html.glass .b-big{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:0 10px!important}
+html.glass .b-big .prov{margin:0!important;align-self:center!important;background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important}
+/* gradient variant: same window, deep blue-black backdrop */
+body.glass-grad #g-bg{background:
+  radial-gradient(1000px 700px at 78% 0%, rgba(30,64,104,.55) 0%, rgba(30,64,104,0) 62%),
+  radial-gradient(760px 560px at 6% 96%, rgba(16,40,60,.55) 0%, rgba(16,40,60,0) 60%),
+  linear-gradient(165deg,#0a1120,#04060a 78%)!important;filter:none!important;transform:none!important}
+</style>
+
+<style id="dfr-glass-motion2">
+/* ===== smoother motion: strong ease-out, longer, transform/opacity only ===== */
+html.glass .a-card{animation-duration:.6s!important;animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-bars .b-b .bar.a-bar{transition:transform .9s cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-rbar i.a-rbar{transition:transform .85s cubic-bezier(.22,1,.36,1)!important}
+html.glass svg .dnsg{transition:stroke-dasharray 1s cubic-bezier(.22,1,.36,1)!important}
+html.glass .p-slide{transition:transform .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1)!important}
+html.glass .p-anim .pchip{transition:background-color .42s cubic-bezier(.22,1,.36,1),border-color .42s cubic-bezier(.22,1,.36,1),color .42s cubic-bezier(.22,1,.36,1)!important}
+html.glass .b-card,html.glass .b-hero{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1),border-color .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #tabbarhost .tab{transition:background-color .25s cubic-bezier(.22,1,.36,1),color .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #tabbarhost .tabbar{animation-duration:.85s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+html.glass #g-rail{animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
+html.glass #main .b-cause,html.glass #main .b-rank,html.glass #main .b-list>div,html.glass #main .b-sc{
+  transition:background-color .25s cubic-bezier(.22,1,.36,1),transform .25s cubic-bezier(.22,1,.36,1)!important}
+html.glass #g-bg{transition:transform .18s linear;will-change:transform}
+html.glass #main{transition:opacity .3s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion: reduce){
+  html.glass .a-card,html.glass .b-bars .b-b .bar.a-bar,html.glass .b-rbar i.a-rbar,
+  html.glass #tabbarhost .tabbar,html.glass #g-rail{animation:none!important;transition:none!important}
+  html.glass #g-bg{transition:none!important}
 }
 </style>
 </head>
@@ -3586,7 +3679,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     var kids = root.children;
     Array.prototype.forEach.call(kids, function (el, i) {
       el.classList.add('a-card');
-      el.style.transitionDelay = Math.min(480, i * 80) + 'ms';
+      el.style.transitionDelay = Math.min(560, i * 100) + 'ms';
     });
     requestAnimationFrame(function () {
       Array.prototype.forEach.call(kids, function (el) { el.classList.add('on'); });
@@ -3624,7 +3717,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     if (withNumbers) {
       var nums = root.querySelectorAll('.b-big .n,.b-nnum,.b-sc .v,.b-ptot');
       Array.prototype.forEach.call(nums, function (el, i) {
-        setTimeout(function () { countUp(el, 900); }, Math.min(300, i * 60));
+        setTimeout(function () { countUp(el, 1100); }, Math.min(300, i * 60));
       });
     }
 
