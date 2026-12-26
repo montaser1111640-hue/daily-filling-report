@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="20261226T170500Z-c4pv9153">
+<meta name="dfr-build" content="20261226T171500Z-c4pvbe55">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123a26">
@@ -2625,8 +2625,13 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     }).reverse();
   }
   function c4dots(recs) {
-    var days = c4days(recs);
-    var vals = days.map(function (x) { return x.recs.reduce(function (s, r) { return s + rDrums(r); }, 0); });
+    var p = state.period, by = {}, todayIso = iso(today());
+    recs.forEach(function (r) { if (r.date) by[r.date] = (by[r.date] || 0) + rDrums(r); });
+    var endIso = p.to < todayIso ? p.to : todayIso;
+    var days = [], d0 = new Date(p.from + 'T00:00:00'), d1 = new Date(endIso + 'T00:00:00');
+    var guard = 0;
+    while (d0 <= d1 && guard++ < 400) { var k = iso(d0); days.push({ d: k, recs: [{ _v: by[k] || 0 }] }); d0.setDate(d0.getDate() + 1); }
+    var vals = days.map(function (x) { return x.recs[0]._v; });
     var mx = Math.max.apply(null, vals.concat([1])), STEPS = 14, top = vals.indexOf(mx);
     var cols = days.map(function (x, i) {
       var fill = Math.round(vals[i] * STEPS / mx), cells = '';
