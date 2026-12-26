@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta name="dfr-anim" content="anim2">
-<meta name="dfr-glass" content="glass5">
+<meta name="dfr-glass" content="glass7">
 <meta name="dfr-build" content="20261226T183800Z-e6d0a123">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -832,6 +832,60 @@ html.glass #g-rail{animation:g-rail .8s .12s cubic-bezier(.22,.9,.3,1) both}
   html.glass .a-card{animation:none!important;opacity:1!important;transform:none!important}
   html.glass #tabbarhost .tabbar,html.glass #g-rail{animation:none!important}
   html.glass .b-card:hover,html.glass .b-hero:hover{transform:none!important}
+}
+</style>
+
+<style id="dfr-glass-v2">
+/* ===== neutral frosted glass: colour only as a faint wash ===== */
+html.glass #main .b-card,html.glass #main .b-hero,html.glass #main .pbar,html.glass #main .b-sc,
+html.glass #main .b-next,html.glass #main .b-plot{
+  background:rgba(18,20,24,.38)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%);
+  border:1px solid rgba(255,255,255,.12)!important;border-radius:20px!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10)!important;color:#fff!important}
+html.glass #main .b-hero{background:linear-gradient(160deg,rgba(34,197,94,.09),rgba(18,20,24,.44))!important;border-color:rgba(255,255,255,.14)!important}
+html.glass #main .g-tint-a{background:rgba(18,20,24,.38)!important;border-color:rgba(74,222,128,.22)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(74,222,128,.055)!important}
+html.glass #main .g-tint-b{background:rgba(18,20,24,.38)!important;border-color:rgba(96,165,250,.22)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(96,165,250,.055)!important}
+html.glass #main .g-tint-c{background:rgba(18,20,24,.38)!important;border-color:rgba(192,132,252,.20)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(192,132,252,.05)!important}
+html.glass #main .g-tint-d{background:rgba(18,20,24,.38)!important;border-color:rgba(251,146,60,.20)!important;
+  box-shadow:0 18px 44px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 70px rgba(251,146,60,.05)!important}
+/* nested panels stay clear, not another dark sheet */
+html.glass #main .b-card .b-card,html.glass #main .b-hero .b-card{background:rgba(255,255,255,.045)!important;box-shadow:none!important;border-color:rgba(255,255,255,.10)!important}
+/* ===== type ===== */
+html.glass #main *{color:#fff!important}
+html.glass #main .eyebrow,html.glass #main .c3-meta,html.glass #main .b-lab,html.glass #main .b-sub,
+html.glass #main .b-nlab,html.glass #main .b-splitlab,html.glass #main .note,html.glass #main .b-meta,
+html.glass #main .b-rank .nm,html.glass #main .b-rank .t,html.glass #main .b-list>div,
+html.glass #main .b-foot,html.glass #main .b-b .val{color:rgba(255,255,255,.78)!important}
+html.glass #main .b-x span{color:rgba(255,255,255,.42)!important}
+html.glass #main .b-ptot,html.glass #main .b-big .n,html.glass #main .b-nnum,html.glass #main .b-sc .v,
+html.glass #main .b-rank .d,html.glass #main .b-splitlab b{color:#fff!important}
+html.glass #main .pill,html.glass #main .w1{color:#8ee7ff!important}
+html.glass #main .b-b .bar[style*="transparent"]{background:transparent!important;border-top-color:rgba(255,255,255,.20)!important}
+/* ===== the provisional badge must not sit on the R x P x Q line ===== */
+html.glass .b-big{display:flex!important;align-items:baseline!important;flex-wrap:wrap!important;gap:0 10px!important}
+html.glass .b-big .prov{margin:0!important;align-self:center!important;background:rgba(255,255,255,.10)!important;color:#ffd7d7!important;border:1px solid rgba(255,140,140,.35)!important}
+/* ===== dock + rail neutral ===== */
+html.glass #tabbarhost .tabbar{background:rgba(18,20,24,.55)!important;border-color:rgba(255,255,255,.14)!important}
+html.glass #tabbarhost .tab{color:rgba(255,255,255,.66)!important}
+html.glass #tabbarhost .tab.on{color:#fff!important;background:rgba(255,255,255,.12)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important}
+#g-rail{background:rgba(18,20,24,.55);border-color:rgba(255,255,255,.14)}
+#g-rail a.on{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+/* ===== backdrop: clearer photo ===== */
+#g-bg{filter:blur(2.5px) brightness(1.06) saturate(1.06)!important;transform:scale(1.04)}
+#g-veil{background:linear-gradient(180deg,rgba(6,9,13,.06),rgba(6,9,13,.22) 60%,rgba(6,9,13,.34))!important}
+/* ===== calmer gradient variant: black / deep blue only ===== */
+body.glass-grad #g-bg{background:
+  radial-gradient(1000px 700px at 78% 0%, rgba(28,58,96,.55) 0%, rgba(28,58,96,0) 62%),
+  radial-gradient(760px 560px at 6% 96%, rgba(16,38,56,.55) 0%, rgba(16,38,56,0) 60%),
+  linear-gradient(165deg,#0a1120,#04060a 78%)!important;filter:none!important;transform:none!important}
+body.glass-grad #g-veil{background:linear-gradient(180deg,rgba(3,5,9,.08),rgba(3,5,9,.26))!important}
+/* ===== wider page so the backdrop shows around the cards ===== */
+@media (min-width:1100px){
+  html.glass .b-wrap,html.glass .b-topin,html.glass .b-foot,html.glass .app-navwrap{max-width:720px}
 }
 </style>
 </head>
@@ -3731,6 +3785,29 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
     stagger(); parallax();
     var main = document.getElementById('main');
     if (main) new MutationObserver(function () { setTimeout(stagger, 25); }).observe(main, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+
+<script id="dfr-glass-v2-js">
+(function () {
+  'use strict';
+  /* the day chart: a dash row is the "no report" line - drop its "—" label so it reads as a line, not a broken grid */
+  function tidyChart() {
+    var bars = document.querySelectorAll('#main .b-bars .b-b');
+    Array.prototype.forEach.call(bars, function (b) {
+      var bar = b.querySelector('.bar');
+      var val = b.querySelector('.val');
+      if (!bar || !val) return;
+      var empty = /transparent/.test(bar.getAttribute('style') || '');
+      if (empty) val.style.visibility = 'hidden';
+    });
+  }
+  function start() {
+    tidyChart();
+    var main = document.getElementById('main');
+    if (main) new MutationObserver(function () { setTimeout(tidyChart, 40); }).observe(main, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
