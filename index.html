@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="61">
+<meta name="dfr-build" content="62">
 <script>
 (function () {
   try {
@@ -1609,6 +1609,32 @@ Error generating stack: `+a.message+`
     });
     document.body.appendChild(d);
   }
+  // Date is mandatory: this card has no "save anyway" way past it.
+  function dfrNeedDate() {
+    var old = document.getElementById("dfr-warn");
+    if (old) old.remove();
+    var d = document.createElement("div");
+    d.id = "dfr-warn";
+    d.className = "dfr-warn";
+    d.innerHTML =
+      '<div class="dfr-warn-card" role="dialog" aria-modal="true" aria-labelledby="dfr-warn-t">' +
+      '<h3 id="dfr-warn-t">Date is required</h3>' +
+      '<p>Pick the date, then press Save report again.</p>' +
+      '<div class="dfr-warn-row"><button type="button" class="dfr-warn-btn p" data-x="ok">\u0623\u062e\u062a\u0627\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e</button></div></div>';
+    var focusDate = function () {
+      var inp = document.querySelector('input[aria-label="Date"]');
+      if (!inp) return;
+      try { inp.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+      setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 250);
+    };
+    d.addEventListener("click", function (ev) {
+      var b = ev.target.closest ? ev.target.closest("[data-x]") : null;
+      if (!b) { if (ev.target === d) d.remove(); return; }
+      d.remove();
+      focusDate();
+    });
+    document.body.appendChild(d);
+  }
   function Vg({ r: t, setR: l, lines: lineList }) {
     let e = mn(t),
       a = ra(t.date),
@@ -3059,8 +3085,8 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
             (Array.isArray(S && S.products) ? S.products : []).some((p) => !pBlank(p) || String((p && p.weight) || "").trim() !== ""),
           liveList = allSecs.filter(secUsed),
           manySecs = liveList.length > 1;
+        if (!String(a.date || "").trim()) { dfrNeedDate(); return; }
         if (!String(a.shift || "").trim()) miss.push("Shift");
-        if (!String(a.date || "").trim()) miss.push("Date");
         liveList.forEach((sec, si) => {
           let sTag = manySecs ? "Production " + (si + 1) + " \u00b7 " : "";
           if (!String(sec.line || "").trim()) miss.push(sTag + "Production line");
