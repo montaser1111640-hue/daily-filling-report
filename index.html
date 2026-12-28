@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="62">
+<meta name="dfr-build" content="63">
 <script>
 (function () {
   try {
@@ -2018,8 +2018,8 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
                       ] }),
                   (0, h.jsxs)("label", { className: "sr-f", children: [
                     (0, h.jsx)("span", { className: "sr-l", children: "Line" }),
-                    (0, h.jsx)("div", { className: "sr-chips", role: "group", "aria-label": "Line", children: ["LINE 1", "LINE 2"].map((v) =>
-                      (0, h.jsx)("button", { type: "button", className: "sr-chip" + (u.line === v ? " is-on" : ""), "aria-pressed": u.line === v, onClick: () => c({ line: u.line === v ? "" : v }), children: v }, v)) })
+                    (0, h.jsx)("div", { className: "sr-chips sr-chips-wide", role: "group", "aria-label": "Line", children: ["LINE 1", "LINE 2"].map((v) =>
+                      (0, h.jsx)("button", { type: "button", className: "sr-chip" + (u.line === v ? " is-on" : ""), "aria-pressed": u.line === v, "aria-label": v, title: v, onClick: () => c({ line: u.line === v ? "" : v }), children: v === "LINE 1" ? "L1" : v === "LINE 2" ? "L2" : v }, v)) })
                   ] }),
                   (0, h.jsxs)("label", { className: "sr-ck", children: [(0, h.jsx)("input", { type: "checkbox", checked: u.yes, onChange: (f) => c({ yes: f.target.checked, no: f.target.checked ? !1 : u.no }) }), " Yes"] }),
                   (0, h.jsxs)("label", { className: "sr-ck", children: [(0, h.jsx)("input", { type: "checkbox", checked: u.no, onChange: (f) => c({ no: f.target.checked, yes: f.target.checked ? !1 : u.yes }) }), " No"] }),
