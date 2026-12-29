@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="dfr-build" content="64">
+<meta name="dfr-build" content="65">
 <script>
 (function () {
   try {
@@ -934,34 +934,15 @@ html.dark .dfr-login-credit{color:#050706;text-shadow:0 0 4px rgba(90,209,196,1)
 </script>
 <div id="root"></div>
 <script id="dfr-docid">
-/* One stable id per shift report: device + date + shift + line (build 64).
-   Re-saving the same report updates its own document instead of adding a new one. */
+/* One document per saved report: device + save time, exactly like build 63.
+   Build 65: no derivation from date/shift/line (two runs can share those) and no
+   adoption of an older document id. Re-saving the same form reuses its own id. */
 (function () {
   function clean(s) { return String(s == null ? '' : s).replace(/[^0-9A-Za-z_.:-]/g, ''); }
-  function day(s) { return String(s == null ? '' : s).slice(0, 10); }
   window.__DFR_DOCID = function (rec, fallbackDevice) {
     if (!rec || typeof rec !== 'object') return '';
     if (rec.docId) return clean(rec.docId);
-    var dev = String(rec.deviceId || fallbackDevice || '');
-    var d = day(rec.date);
-    var sh = String(rec.shift || '').trim();
-    var ln = String(rec.line || '').trim();
-    if (!ln && rec.sections && rec.sections.length && rec.sections[0]) ln = String(rec.sections[0].line || '').trim();
-    if (!d || !sh) return clean(dev + '_' + String(rec.savedAt || ''));
-    var cloud = [];
-    try { cloud = JSON.parse(localStorage.getItem('shiftreport.cloud.v1') || '[]') || []; } catch (e) { cloud = []; }
-    if (Array.isArray(cloud)) {
-      for (var i = 0; i < cloud.length; i++) {
-        var r = cloud[i];
-        if (!r || !r.docId) continue;
-        if (String(r.deviceId || '') !== dev) continue;
-        if (day(r.date) !== d) continue;
-        if (String(r.shift || '').trim() !== sh) continue;
-        if (String(r.line || '').trim() !== ln) continue;
-        return clean(r.docId);
-      }
-    }
-    return clean([dev, d, sh, ln].filter(Boolean).join('_'));
+    return clean(String(rec.deviceId || fallbackDevice || '') + '_' + String(rec.savedAt || ''));
   };
 })();
 </script>
@@ -2597,7 +2578,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
             cl,
           );
         }),
-        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 64" }),
+        (0, h.jsx)("p", { className: "sr-note", style: { marginTop: "10px", opacity: 0.55, fontSize: "11px" }, children: "build 65" }),
       ],
     });
   }
@@ -2962,6 +2943,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
       listT = (0, qt.useRef)(null),
       editTargetRef = (0, qt.useRef)(null),
       editSaveLockRef = (0, qt.useRef)(!1),
+      savedIdRef = (0, qt.useRef)(null),
       s = (() => {
         let src = shL && typeof shL === "object" ? shL : c && typeof c === "object" ? c : null,
           m = {};
@@ -3080,7 +3062,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
           (setRoRec(q), E(""), g("form"));
           return;
         }
-        (editTargetRef.current = null, editSaveLockRef.current = !1, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(null), setRoRec(null), g("form"), E("Loaded."));
+        (editTargetRef.current = null, editSaveLockRef.current = !1, savedIdRef.current = { savedAt: pt || "", docId: dcz || "" }, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(null), setRoRec(null), g("form"), E("Loaded."));
       },
       editRec = (q) => {
         let pt = q.savedAt,
@@ -3104,7 +3086,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
           savedAt: pt || "",
           foreign: (!!dvz && dvz !== dv) || (!!q.uid && !!currentUid && q.uid !== currentUid),
         };
-        (editTargetRef.current = target, editSaveLockRef.current = !1, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(target), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
+        (editTargetRef.current = target, editSaveLockRef.current = !1, savedIdRef.current = { savedAt: pt || "", docId: dcz || "" }, l(bu({ ...vn(), ...Sl })), setEdk(pt || ""), setAnc(pt || ""), setEdkRec(target), setRoRec(null), g("form"), E("Editing an old report. Change what you need, then Save changes."));
       },
       backToList = () => {
         (setRoRec(null), g("history"));
@@ -3138,7 +3120,8 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
       },
       N = () => {
         if (!i.ready || editSaveLockRef.current) return;
-        let eD = edk || anc || new Date().toISOString(),
+        let savedOnce = savedIdRef.current || null,
+          eD = edk || anc || (savedOnce && savedOnce.savedAt) || new Date().toISOString(),
           aS = syncSec(a),
           dvx = (window.__DFR_CLOUD && window.__DFR_CLOUD.deviceId()) || "",
           target = editTargetRef.current || edkRec;
@@ -3176,6 +3159,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
               setAnc("");
               setEdkRec(null);
               editTargetRef.current = null;
+              savedIdRef.current = { savedAt: rc.savedAt, docId: rc.docId };
             })
             .catch((err) => {
               E(dfrSaveErrorText(err));
@@ -3186,14 +3170,14 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
           return;
         }
         let ft0 = { ...aS, savedAt: eD, deviceId: dvx, engineer: engName || aS.engineer || "", uid: (window.__DFR_CLOUD && window.__DFR_CLOUD.uid && window.__DFR_CLOUD.uid()) || aS.uid || "" };
-        ft0.docId = window.__DFR_DOCID(ft0, dvx);
+        ft0.docId = (savedOnce && savedOnce.docId) || window.__DFR_DOCID(ft0, dvx);
         let ft = [ft0, ...n.filter((It) => It.savedAt !== eD && !(It.date === aS.date && It.shift === aS.shift && It.line === aS.line))];
         for (; ft.length > 1 && JSON.stringify(ft).length > 14500;) ft = ft.slice(0, -1);
         if (!saveHistoryLocally(ft)) {
           E("Could not save the report to this phone. Nothing was saved.");
           return;
         }
-        (u(ft), E("Save done."), setEdk(""), setAnc(""), setEdkRec(null), editTargetRef.current = null);
+        (u(ft), E("Save done."), setEdk(""), setAnc(""), setEdkRec(null), editTargetRef.current = null, savedIdRef.current = { savedAt: ft0.savedAt, docId: ft0.docId });
       },
       M = async () => {
         (x(!0), y(""));
@@ -3254,6 +3238,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
         }
         editTargetRef.current = null;
         editSaveLockRef.current = !1;
+        savedIdRef.current = null;
         setEdk("");
         setEdkRec(null);
         (setAnc(""), l(nextDraft), m(""), E("New shift started. Every field is empty."), g("form"));
@@ -3269,7 +3254,7 @@ let [p2Open, setP2Open] = (0, qt.useState)({}),
           E("Could not clear this draft on this phone. The current draft is still here.");
           return;
         }
-        (editTargetRef.current = null, editSaveLockRef.current = !1, setEdk(""), setAnc(""), setEdkRec(null), l(blankDraft), m(""), E("Cleared."));
+        (editTargetRef.current = null, editSaveLockRef.current = !1, savedIdRef.current = null, setEdk(""), setAnc(""), setEdkRec(null), l(blankDraft), m(""), E("Cleared."));
       };
     function draftHasWork(draft) {
       var baseline = vn();
