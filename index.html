@@ -4732,6 +4732,172 @@ react/cjs/react-jsx-runtime.production.js:
 })();
 </script>
 
+<script id="dfr-int-guard">
+/* Integer-only guard for count fields (counters, counts, workers, dumped cars). */
+(function () {
+  var LABELS = ["Start (drum no.)","END (drum no.)","Kala","Factory","Deducted","Count","Grar","Wesh Grar","Treala","Dbaba","Shafr"];
+  var MSG_NEG  = 'الرقم بالسالب مش مسموح — اكتب عدد صحيح موجب.';
+  var MSG_FRAC = 'الكسور مش مسموحة في الحقل ده — اكتب عدد صحيح.';
+  var MSG_TXT  = 'اكتب رقم صحيح بس.';
+  var MAP = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9',
+              '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9',
+              '٫':'.','٬':',' };
+  function norm(v) {
+    return String(v == null ? '' : v)
+      .replace(/[٠-٩۰-۹٫٬]/g, function (c) { return MAP[c] || c; })
+      .replace(/[\u2212\u2013\u2014]/g, '-')
+      .trim();
+  }
+  function isInt(label) { return LABELS.indexOf(label) > -1; }
+  function inputs() {
+    var out = [], all = document.querySelectorAll('input[aria-label]');
+    for (var i = 0; i < all.length; i++) if (isInt(all[i].getAttribute('aria-label'))) out.push(all[i]);
+    return out;
+  }
+  function kindOf(v) {
+    var n = norm(v);
+    if (n === '') return '';
+    if (/^-/.test(n)) return 'neg';
+    if (n.indexOf('.') > -1) return 'frac';
+    if (!/^[0-9]+$/.test(n)) return 'txt';
+    return '';
+  }
+  function setMsg(inp, kind) {
+    var f = inp.closest ? inp.closest('.sr-f') : null;
+    if (!f) return;
+    var m = f.querySelector('.dfr-int-msg');
+    if (!kind) {
+      if (m && m.parentNode) m.parentNode.removeChild(m);
+      inp.classList.remove('sr-int-bad');
+      inp.removeAttribute('aria-invalid');
+      return;
+    }
+    if (!m) {
+      m = document.createElement('span');
+      m.className = 'dfr-int-msg';
+      m.setAttribute('dir', 'rtl');
+      var fw = f.querySelector('.sr-fw');
+      if (fw && fw.parentNode === f) f.insertBefore(m, fw.nextSibling);
+      else f.appendChild(m);
+    }
+    m.textContent = kind === 'neg' ? MSG_NEG : kind === 'frac' ? MSG_FRAC : MSG_TXT;
+    inp.classList.add('sr-int-bad');
+    inp.setAttribute('aria-invalid', 'true');
+  }
+  var DRUM_LABELS = ["Start (drum no.)", "END (drum no.)"];
+  var WORKER_LABELS = ["Kala", "Factory", "Deducted"];
+  var STALE_TXT = 'مش محسوب';
+  var FACT_TXT = ' · الإجمالي مش محسوب (فيه رقم غلط)';
+  function markField(label, on) {
+    var inp = document.querySelector('input[aria-label="' + label + '"]');
+    var f = inp && inp.closest ? inp.closest('.sr-f') : null;
+    if (!f) return;
+    if (on) {
+      if (!f.getAttribute('data-stale')) f.setAttribute('data-stale', STALE_TXT);
+      f.classList.add('dfr-tot-stale');
+    } else {
+      f.classList.remove('dfr-tot-stale');
+      f.removeAttribute('data-stale');
+    }
+  }
+  function factNode() {
+    var p = document.querySelector('p.sa-fact');
+    if (!p) return null;
+    for (var n = p.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && /drum/i.test(n.nodeValue || '')) return n;
+    }
+    return null;
+  }
+  function maskFact(on) {
+    var n = factNode();
+    if (!n || !on) return;
+    var v = n.nodeValue || '';
+    var m = v.replace(/(\d[\d.,]*)(\s*)(drums?)/i, '\u2014$2$3')
+             .replace(/(\d[\d.,]*)(\s*)(tons?)/i, '\u2014$2$3');
+    if (m !== v) n.nodeValue = m;
+  }
+  function markFact(on) {
+    var p = document.querySelector('p.sa-fact');
+    if (!p) return;
+    if (on) {
+      if (!p.getAttribute('data-stale')) p.setAttribute('data-stale', FACT_TXT);
+      p.classList.add('dfr-fact-stale');
+      maskFact(true);
+    } else {
+      p.classList.remove('dfr-fact-stale');
+      p.removeAttribute('data-stale');
+    }
+  }
+  function applyAll() {
+    var bad = [], drumBad = false, workerBad = false;
+    inputs().forEach(function (inp) {
+      var k = kindOf(inp.value), lab = inp.getAttribute('aria-label');
+      setMsg(inp, k);
+      if (k) {
+        bad.push(inp);
+        if (DRUM_LABELS.indexOf(lab) > -1) drumBad = true;
+        if (WORKER_LABELS.indexOf(lab) > -1) workerBad = true;
+      }
+    });
+    markField('DRUMS COUNT', drumBad);
+    markField('Next shift', drumBad);
+    markField('Ton', drumBad);
+    markField('Total', workerBad);
+    markFact(drumBad);
+    return bad;
+  }
+  var t = 0;
+  function soon() { clearTimeout(t); t = setTimeout(applyAll, 60); }
+  document.addEventListener('input', function (e) {
+    var x = e.target;
+    if (x && x.getAttribute && isInt(x.getAttribute('aria-label'))) setMsg(x, kindOf(x.value));
+  }, true);
+  document.addEventListener('change', function (e) {
+    var x = e.target;
+    if (x && x.getAttribute && isInt(x.getAttribute('aria-label'))) setMsg(x, kindOf(x.value));
+  }, true);
+  document.addEventListener('blur', function (e) {
+    var x = e.target;
+    if (x && x.getAttribute && isInt(x.getAttribute('aria-label'))) setMsg(x, kindOf(x.value));
+  }, true);
+  try {
+    new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
+  document.addEventListener('focusin', soon, true);
+  applyAll();
+  [300, 900, 2000].forEach(function (ms) { setTimeout(applyAll, ms); });
+  function guard() {
+    var bad = applyAll();
+    if (!bad.length) return true;
+    try { bad[0].scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    try { bad[0].focus({ preventScroll: true }); } catch (e) {}
+    return false;
+  }
+  window.__DFR_INT_GUARD = { check: applyAll, guard: guard, labels: LABELS, kindOf: kindOf, norm: norm };
+  var g = window.__DFR_SAVE_GUARD;
+  if (g && typeof g.gate === 'function' && !g.__intWrapped) {
+    var oldGate = g.gate;
+    var wrapped = function (go) { if (!guard()) return; return oldGate(go); };
+    wrapped.__intWrapped = true;
+    g.gate = wrapped;
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('#dfr-warn [data-x="go"]') : null;
+    if (!b) return;
+    if (!guard()) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      var d = document.getElementById('dfr-warn');
+      if (d) d.remove();
+    }
+  }, true);
+  var st = document.createElement('style');
+  st.id = 'dfr-int-css';
+  st.textContent = '.dfr-int-msg{display:block;margin-top:6px;font-size:12.5px;line-height:1.5;font-weight:700;color:#c0392b;background:rgba(192,57,43,.10);border:1px solid rgba(192,57,43,.38);border-radius:8px;padding:6px 8px}input.sr-int-bad{border-color:#c0392b !important;box-shadow:0 0 0 2px rgba(192,57,43,.16) !important}.sr-f.dfr-tot-stale .sr-i{color:#9aa39c !important;text-decoration:line-through !important;background:rgba(154,163,156,.10) !important}.sr-f.dfr-tot-stale::after{content:attr(data-stale);display:block;margin-top:4px;font-size:12px;line-height:1.4;font-weight:800;color:#c0392b}p.sa-fact.dfr-fact-stale{color:#9aa39c !important}p.sa-fact.dfr-fact-stale::after{content:attr(data-stale);color:#c0392b;font-weight:800}';
+  document.head.appendChild(st);
+})();
+
+</script>
 </body>
 </html>
 
